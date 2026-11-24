@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#153c35">
+    <meta name="description" content="Thoughtful India journeys, made personal. Plan your next Taj Tour & Travels getaway.">
+    <title>Taj Tour & Travels — Your journey, beautifully planned</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Taj Tour and Travels home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span>TAJ <small>TOUR & TRAVELS</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#journeys">Journeys</a>
+        <a href="#about">Why travel with us</a>
+        <a href="#plan">Plan a trip</a>
+      </nav>
+      <a class="header-cta" href="#plan">Start planning <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-shade"></div>
+        <div class="hero-content">
+          <span class="eyebrow light-eyebrow"><span></span> MADE FOR THE WAY YOU WANDER</span>
+          <h1>Some journeys<br>stay with you <em>forever.</em></h1>
+          <p>Unhurried days, remarkable places, and the little details taken care of. Your India story starts here.</p>
+          <a class="button button-gold" href="#plan">Plan your journey <span aria-hidden="true">→</span></a>
+          <div class="hero-note"><span class="note-line"></span> Thoughtfully planned. Personally remembered.</div>
+        </div>
+        <div class="hero-index"><span>01</span> / 03</div>
+        <div class="hero-location"><span aria-hidden="true">⌖</span> Rajasthan, India</div>
+      </section>
+
+      <section class="intro section-wrap" id="about">
+        <div>
+          <span class="eyebrow"><span></span> THE TAJ DIFFERENCE</span>
+          <h2>More than a trip.<br><em>A feeling you bring home.</em></h2>
+        </div>
+        <p class="intro-copy">Every traveler is different. We listen first, then bring together local know-how, thoughtful stays, and the moments that make a place feel like yours.</p>
+      </section>
+
+      <section class="journeys section-wrap" id="journeys">
+        <div class="section-heading">
+          <div><span class="eyebrow"><span></span> FIND YOUR KIND OF AWAY</span><h2>Journeys with a little <em>more soul.</em></h2></div>
+          <span class="heading-aside">01 — 03</span>
+        </div>
+        <div class="journey-grid">
+          <article class="journey-card card-palace">
+            <div class="card-photo"></div>
+            <div class="card-content"><span>01 / ROYAL ROUTES</span><h3>Palaces &amp; pink skies</h3><p>Rajasthan, at your own pace.</p></div>
+            <a href="#plan" aria-label="Plan a palace and Rajasthan trip">↗</a>
+          </article>
+          <article class="journey-card card-hills">
+            <div class="card-photo"></div>
+            <div class="card-content"><span>02 / SLOW ESCAPES</span><h3>Quiet in the hills</h3><p>Fresh air, mountain mornings.</p></div>
+            <a href="#plan" aria-label="Plan a mountain trip">↗</a>
+          </article>
+          <article class="journey-card card-coast">
+            <div class="card-photo"></div>
+            <div class="card-content"><span>03 / COASTAL DAYS</span><h3>Where the sea slows time</h3><p>Sunlit shores, no set schedule.</p></div>
+            <a href="#plan" aria-label="Plan a coastal trip">↗</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="quote-band">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <p>The best trips don't feel planned.<br><em>They feel like they were made for you.</em></p>
+        <span class="quote-caption">THAT'S THE TAJ WAY</span>
+      </section>
+
+      <section class="planning section-wrap" id="plan">
+        <div class="planning-copy">
+          <span class="eyebrow"><span></span> YOUR NEXT CHAPTER</span>
+          <h2>Tell us what<br>you’re <em>dreaming of.</em></h2>
+          <p>Share a few details and our travel team will be in touch to shape a trip around you. No pressure, just a good place to start.</p>
+          <div class="planning-promise"><span aria-hidden="true">✳</span> Personal trip planning, from first hello to the journey home.</div>
+        </div>
+        <form class="booking-form" id="booking-form">
+          <div class="form-heading"><span>LET'S GET TO KNOW YOUR PLANS</span><span>✳</span></div>
+          <div class="form-row">
+            <label>Your name<input name="fullName" autocomplete="name" placeholder="How should we address you?" required maxlength="100"></label>
+            <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 00000 00000" required maxlength="30"></label>
+          </div>
+          <label>Email address <span class="optional">(optional)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="150"></label>
+          <div class="form-row">
+            <label>Starting from<input name="origin" placeholder="Your city" required maxlength="100"></label>
+            <label>Where to?<input name="destination" placeholder="A place on your mind" required maxlength="100"></label>
+          </div>
+          <div class="form-row form-row-three">
+            <label>Departure<input name="departureDate" type="date" required></label>
+            <label>Return <span class="optional">(optional)</span><input name="returnDate" type="date"></label>
+            <label>Travelers<select name="travelers" required><option value="1">1 traveler</option><option value="2" selected>2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option><option value="9">9 travelers</option><option value="10">10 travelers</option><option value="11">11 travelers</option><option value="12">12 travelers</option><option value="13">13 travelers</option><option value="14">14 travelers</option><option value="15">15 travelers</option><option value="16">16 travelers</option><option value="17">17 travelers</option><option value="18">18 travelers</option><option value="19">19 travelers</option><option value="20">20 travelers</option><option value="21">21 travelers</option><option value="22">22 travelers</option><option value="23">23 travelers</option><option value="24">24 travelers</option><option value="25">25 travelers</option><option value="26">26 travelers</option><option value="27">27 travelers</option><option value="28">28 travelers</option><option value="29">29 travelers</option><option value="30">30 travelers</option></select></label>
+          </div>
+          <label>What kind of trip feels right?
+            <select name="packageType" required>
+              <option value="" disabled selected>Choose a travel style</option>
+              <option>Royal &amp; heritage</option><option>Mountains &amp; nature</option><option>Coastal escape</option><option>Family holiday</option><option>Spiritual journey</option><option>Something else</option>
+            </select>
+          </label>
+          <label>Anything else we should know? <span class="optional">(optional)</span><textarea name="notes" rows="3" placeholder="A special occasion, a place you love, or anything you'd like us to keep in mind." maxlength="1000"></textarea></label>
+          <div class="form-bottom"><button class="button button-dark" type="submit">Send my trip request <span aria-hidden="true">→</span></button><span>Just a request — no payment needed.</span></div>
+          <p class="form-message" id="booking-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">T</span><span>TAJ <small>TOUR & TRAVELS</small></span></a>
+      <p>Go somewhere that stays with you.</p>
+      <button class="admin-link" id="admin-toggle" type="button">Travel team sign in</button>
+      <span class="copyright">© <span id="year"></span> Taj Tour &amp; Travels</span>
+    </footer>
+
+    <section class="admin-panel" id="admin-panel" hidden>
+      <div class="admin-top"><div><span class="eyebrow"><span></span> PRIVATE WORKSPACE</span><h2>Travel team</h2></div><button class="close-admin" id="admin-close" type="button" aria-label="Close admin panel">×</button></div>
+      <form class="admin-login" id="admin-login">
+        <label>Admin access token<input type="password" id="admin-token" autocomplete="current-password" required></label>
+        <button class="button button-dark" type="submit">Sign in</button>
+        <p class="admin-message" id="admin-message" role="status" aria-live="polite"></p>
+      </form>
+      <div class="admin-bookings" id="admin-bookings"></div>
+    </section>
+  </body>
+</html>

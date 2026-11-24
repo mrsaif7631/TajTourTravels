@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: taj-tour-travels
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: BACKUP_DIR
+        value: /var/data/backups
+    disk:
+      name: taj-tour-backups
+      mountPath: /var/data
+      sizeGB: 1

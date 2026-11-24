@@ -1,0 +1,220 @@
+require("dotenv").config();
+
+const crypto = require("node:crypto");
+const path = require("node:path");
+const express = require("express");
+const mongoose = require("mongoose");
+const { archiveInvoice } = require("./billing");
+
+const app = express();
+const port = Number(process.env.PORT) || 3000;
+const backupDir = path.resolve(process.env.BACKUP_DIR || "./data/backups");
+const publicDir = path.join(__dirname, "..", "public");
+
+const invoiceSchema = new mongoose.Schema(
+  {
+    invoiceNo: { type: String, required: true },
+    invoiceDate: { type: String, required: true },
+    totalAmount: { type: Number, required: true },
+    advanceAmount: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
+const bookingSchema = new mongoose.Schema(
+  {
+    bookingCode: { type: String, required: true, unique: true },
+    fullName: { type: String, required: true },
+    phone: { type: String, required: true },
+    email: { type: String, default: "" },
+    origin: { type: String, required: true },
+    destination: { type: String, required: true },
+    departureDate: { type: String, required: true },
+    returnDate: { type: String, default: "" },
+    travelers: { type: Number, required: true },
+    packageType: { type: String, required: true },
+    notes: { type: String, default: "" },
+    invoice: { type: invoiceSchema, default: undefined },
+  },
+  { timestamps: true },
+);
+
+const Booking = mongoose.model("Booking", bookingSchema);
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.set("X-Frame-Options", "DENY");
+  next();
+});
+app.use(express.json({ limit: "20kb" }));
+app.use(express.static(publicDir));
+
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function isValidDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateBooking(input) {
+  const booking = {
+    fullName: cleanText(input.fullName, 100),
+    phone: cleanText(input.phone, 30),
+    email: cleanText(input.email, 150),
+    origin: cleanText(input.origin, 100),
+    destination: cleanText(input.destination, 100),
+    departureDate: cleanText(input.departureDate, 10),
+    returnDate: cleanText(input.returnDate, 10),
+    travelers: Number(input.travelers),
+    packageType: cleanText(input.packageType, 60),
+    notes: cleanText(input.notes, 1000),
+  };
+  const errors = [];
+  if (!booking.fullName) errors.push("Enter your full name.");
+  if (!/^[+()\d\s-]{7,30}$/.test(booking.phone)) errors.push("Enter a valid phone number.");
+  if (booking.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email)) {
+    errors.push("Enter a valid email address.");
+  }
+  if (!booking.origin) errors.push("Enter your departure city.");
+  if (!booking.destination) errors.push("Enter a destination.");
+  if (!isValidDate(booking.departureDate)) {
+    errors.push("Choose a valid departure date.");
+  }
+  if (
+    booking.returnDate &&
+    (!isValidDate(booking.returnDate) ||
+      booking.returnDate < booking.departureDate)
+  ) {
+    errors.push("Return date must be on or after departure.");
+  }
+  if (!Number.isInteger(booking.travelers) || booking.travelers < 1 || booking.travelers > 30) {
+    errors.push("Travelers must be a whole number between 1 and 30.");
+  }
+  if (!booking.packageType) errors.push("Choose a tour style.");
+  return { booking, errors };
+}
+
+function validateInvoice(input) {
+  const totalAmount = Number(input.totalAmount);
+  const advanceAmount = Number(input.advanceAmount || 0);
+  const errors = [];
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > 100000000) {
+    errors.push("Invoice total must be between ₹1 and ₹10,00,00,000.");
+  }
+  if (!Number.isFinite(advanceAmount) || advanceAmount < 0 || advanceAmount > totalAmount) {
+    errors.push("Advance must be between ₹0 and the invoice total.");
+  }
+  return {
+    invoice: {
+      invoiceNo: "",
+      invoiceDate: new Date().toISOString().slice(0, 10),
+      totalAmount: Math.round(totalAmount * 100) / 100,
+      advanceAmount: Math.round(advanceAmount * 100) / 100,
+    },
+    errors,
+  };
+}
+
+function requireAdmin(req, res, next) {
+  const expected = process.env.ADMIN_TOKEN || "";
+  const provided = req.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+  const expectedBuffer = Buffer.from(expected);
+  const providedBuffer = Buffer.from(provided);
+  if (
+    !expected ||
+    expectedBuffer.length !== providedBuffer.length ||
+    !crypto.timingSafeEqual(expectedBuffer, providedBuffer)
+  ) {
+    return res.status(401).json({ error: "Admin sign-in required." });
+  }
+  return next();
+}
+
+app.get("/healthz", (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? "ok" : "database unavailable" });
+});
+
+app.post("/api/bookings", async (req, res, next) => {
+  const { booking, errors } = validateBooking(req.body || {});
+  if (errors.length) return res.status(400).json({ error: errors.join(" ") });
+  try {
+    const bookingCode = `TJ-${new Date().getFullYear()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const savedBooking = await Booking.create({ ...booking, bookingCode });
+    return res.status(201).json({
+      message: "Your trip request is on its way.",
+      bookingCode: savedBooking.bookingCode,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/admin/bookings", requireAdmin, async (req, res, next) => {
+  try {
+    const bookings = await Booking.find()
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+    return res.json({ bookings });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ error: "Booking not found." });
+
+    let invoice = booking.invoice;
+    if (!invoice) {
+      const { invoice: requestedInvoice, errors } = validateInvoice(req.body || {});
+      if (errors.length) return res.status(400).json({ error: errors.join(" ") });
+      requestedInvoice.invoiceNo = booking.bookingCode;
+      booking.invoice = requestedInvoice;
+      await booking.save();
+      invoice = booking.invoice;
+    }
+
+    const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
+    await Booking.deleteOne({ _id: booking._id });
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.xlsx"`,
+      "Content-Length": invoiceBuffer.length,
+    });
+    return res.send(invoiceBuffer);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Not found." });
+});
+
+app.use((error, req, res, next) => {
+  console.error("Request failed:", error);
+  if (res.headersSent) return next(error);
+  return res.status(500).json({ error: "The request could not be completed. Please try again." });
+});
+
+async function start() {
+  if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI must be configured.");
+  if (!process.env.ADMIN_TOKEN) throw new Error("ADMIN_TOKEN must be configured.");
+  await mongoose.connect(process.env.MONGODB_URI);
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Taj Tour & Travels listening on port ${port}`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Application startup failed:", error);
+  process.exitCode = 1;
+});
