@@ -25,6 +25,9 @@ const invoice = {
   totalAmount: 42500,
   advanceAmount: 10000,
   distanceKm: 850,
+  distanceFare: 34000,
+  ratePerKm: 40,
+  tollCharges: 8500,
 };
 
 test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
@@ -41,7 +44,9 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.ok(invoiceText.includes("/Count 1"));
   assert.ok(invoiceText.includes(booking.bookingCode));
   assert.ok(invoiceText.includes(booking.fullName));
-  assert.ok(invoiceText.includes("850"));
+  assert.ok(invoiceText.includes(Buffer.from("850 km").toString("hex")));
+  assert.ok(invoiceText.includes(Buffer.from("INR 40.00 / km").toString("hex")));
+  assert.ok(invoiceText.includes(Buffer.from("INR 8,500.00").toString("hex")));
 
   const backupWorkbook = new ExcelJS.Workbook();
   await backupWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
@@ -52,6 +57,12 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.equal(backupSheet.getCell("N2").value, invoice.totalAmount - invoice.advanceAmount);
   const distanceColumn = backupSheet.getRow(1).values.indexOf("Distance (KM)");
   assert.equal(backupSheet.getCell(2, distanceColumn).value, invoice.distanceKm);
+  const rateColumn = backupSheet.getRow(1).values.indexOf("Rate per KM (INR)");
+  assert.equal(backupSheet.getCell(2, rateColumn).value, invoice.ratePerKm);
+  const tollColumn = backupSheet.getRow(1).values.indexOf("Toll charges (INR)");
+  assert.equal(backupSheet.getCell(2, tollColumn).value, invoice.tollCharges);
+  const fareColumn = backupSheet.getRow(1).values.indexOf("Distance fare (INR)");
+  assert.equal(backupSheet.getCell(2, fareColumn).value, invoice.distanceFare);
   await fs.access(path.join(backupDir, `${invoice.invoiceNo}.pdf`));
 });
 
@@ -105,5 +116,9 @@ test("adds road distance to an existing invoice ledger without that column", asy
   const distanceColumn = updatedSheet.getRow(1).values.indexOf("Distance (KM)");
   assert.ok(distanceColumn > 0);
   assert.equal(updatedSheet.getCell(2, distanceColumn).value, invoice.distanceKm);
+  const rateColumn = updatedSheet.getRow(1).values.indexOf("Rate per KM (INR)");
+  assert.equal(updatedSheet.getCell(2, rateColumn).value, invoice.ratePerKm);
+  const tollColumn = updatedSheet.getRow(1).values.indexOf("Toll charges (INR)");
+  assert.equal(updatedSheet.getCell(2, tollColumn).value, invoice.tollCharges);
   assert.equal(updatedSheet.rowCount, 2);
 });

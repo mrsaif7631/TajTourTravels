@@ -106,19 +106,40 @@ function renderBooking(booking) {
   } else {
     addText(card, "p", "Road distance will be calculated automatically from the journey cities.");
   }
+  if (
+    booking.invoice &&
+    Number.isFinite(booking.invoice.ratePerKm) &&
+    Number.isFinite(booking.invoice.tollCharges) &&
+    Number.isFinite(booking.invoice.totalAmount)
+  ) {
+    addText(card, "p", `Rate: ₹${booking.invoice.ratePerKm.toFixed(2)}/km · Tolls: ₹${booking.invoice.tollCharges.toFixed(2)} · Total: ₹${booking.invoice.totalAmount.toFixed(2)}`);
+  }
 
   const form = document.createElement("form");
   form.className = "invoice-form";
-  const totalLabel = addText(form, "label", "Invoice total (₹)");
-  const totalInput = document.createElement("input");
-  totalInput.type = "number";
-  totalInput.name = "totalAmount";
-  totalInput.min = "1";
-  totalInput.step = "0.01";
-  totalInput.required = true;
-  totalInput.value = booking.invoice ? booking.invoice.totalAmount : "";
-  totalInput.readOnly = Boolean(booking.invoice);
-  totalLabel.append(totalInput);
+  const rateLabel = addText(form, "label", "Rate per kilometre (₹)");
+  const rateInput = document.createElement("input");
+  rateInput.type = "number";
+  rateInput.name = "ratePerKm";
+  rateInput.min = "0.01";
+  rateInput.max = "1000000";
+  rateInput.step = "0.01";
+  rateInput.required = true;
+  rateInput.value = booking.invoice ? booking.invoice.ratePerKm ?? "" : "";
+  rateInput.readOnly = Boolean(booking.invoice);
+  rateLabel.append(rateInput);
+
+  const tollLabel = addText(form, "label", "Toll charges (₹)");
+  const tollInput = document.createElement("input");
+  tollInput.type = "number";
+  tollInput.name = "tollCharges";
+  tollInput.min = "0";
+  tollInput.max = "100000000";
+  tollInput.step = "0.01";
+  tollInput.required = true;
+  tollInput.value = booking.invoice ? booking.invoice.tollCharges ?? "" : "0";
+  tollInput.readOnly = Boolean(booking.invoice);
+  tollLabel.append(tollInput);
 
   const advanceLabel = addText(form, "label", "Advance paid (₹)");
   const advanceInput = document.createElement("input");
@@ -130,13 +151,84 @@ function renderBooking(booking) {
   advanceInput.readOnly = Boolean(booking.invoice);
   advanceLabel.append(advanceInput);
 
+  let distanceKm = booking.invoice && Number.isFinite(booking.invoice.distanceKm)
+    ? booking.invoice.distanceKm
+    : null;
+  const calculateDistance = document.createElement("button");
+  calculateDistance.type = "button";
+  calculateDistance.className = "invoice-distance-button";
+  calculateDistance.textContent = "Calculate road distance";
+  calculateDistance.hidden = Boolean(booking.invoice);
+  form.append(calculateDistance);
+
+  const preview = addText(form, "p", "");
+  preview.className = "invoice-preview";
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.textContent = booking.invoice
     ? "Download approved PDF invoice"
-    : "Approve & generate PDF (auto road distance)";
+    : "Approve & generate PDF invoice";
+  submit.disabled = !booking.invoice;
   form.append(submit);
   const status = addText(form, "p", "");
+
+  function updatePreview() {
+    if (booking.invoice) {
+      preview.textContent = Number.isFinite(booking.invoice.distanceKm) &&
+        Number.isFinite(booking.invoice.ratePerKm) &&
+        Number.isFinite(booking.invoice.tollCharges)
+        ? `${booking.invoice.distanceKm.toLocaleString("en-IN")} km × ₹${booking.invoice.ratePerKm.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} + toll ₹${booking.invoice.tollCharges.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} = ₹${booking.invoice.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        : "This previously approved invoice uses its original manually entered total.";
+      return;
+    }
+
+    const rate = Number(rateInput.value);
+    const tolls = Number(tollInput.value);
+    if (distanceKm === null) {
+      preview.textContent = "Calculate the road distance to preview the invoice total.";
+      submit.disabled = true;
+      return;
+    }
+    if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(tolls) || tolls < 0) {
+      preview.textContent = "Enter a valid rate per kilometre and toll amount.";
+      submit.disabled = true;
+      return;
+    }
+
+    const distanceFare = Math.round((distanceKm * rate + Number.EPSILON) * 100) / 100;
+    const total = Math.round((distanceFare + tolls + Number.EPSILON) * 100) / 100;
+    const format = (amount) => amount.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    preview.textContent = `${format(distanceKm)} km × ₹${format(rate)} + toll ₹${format(tolls)} = ₹${format(total)}.`;
+    submit.disabled = total < 1 || total > 100000000 || rate > 1000000 || tolls > 100000000;
+  }
+
+  rateInput.addEventListener("input", updatePreview);
+  tollInput.addEventListener("input", updatePreview);
+  calculateDistance.addEventListener("click", async () => {
+    status.textContent = "Calculating road distance…";
+    status.className = "";
+    calculateDistance.disabled = true;
+    try {
+      const response = await adminFetch(`/api/admin/bookings/${encodeURIComponent(booking._id)}/distance`, {
+        method: "POST",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to calculate the road distance.");
+      distanceKm = result.distanceKm;
+      status.textContent = "";
+      updatePreview();
+    } catch (error) {
+      status.textContent = error.message || "Unable to calculate the road distance.";
+      status.className = "error";
+    } finally {
+      calculateDistance.disabled = false;
+    }
+  });
+  updatePreview();
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     status.textContent = "";
@@ -146,7 +238,8 @@ function renderBooking(booking) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          totalAmount: Number(totalInput.value),
+          ratePerKm: Number(rateInput.value),
+          tollCharges: Number(tollInput.value),
           advanceAmount: Number(advanceInput.value),
         }),
       });

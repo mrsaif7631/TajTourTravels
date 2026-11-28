@@ -574,6 +574,10 @@ button { font: inherit; cursor: pointer; }
 .invoice-form label { flex: 1; min-width: 130px; margin: 0; }
 .invoice-form input { display: block; }
 .invoice-form > p { flex-basis: 100%; margin: 0; color: #a63d30; font-size: 11px; }
+.invoice-form > .invoice-preview { padding: 9px 11px; border-left: 3px solid #c99a58; color: var(--home-green); background: #f3f6f2; font-size: 10px; font-weight: 600; }
+.invoice-form > .invoice-distance-button { border: 1px solid #d5e0d7; color: var(--home-green); background: #edf3ee; }
+.invoice-form > .invoice-distance-button:hover { background: #e2ebe4; }
+.invoice-form > .invoice-distance-button:disabled { opacity: .6; cursor: wait; }
 [hidden] { display: none !important; }
 
 @media (max-width: 760px) {

@@ -70,7 +70,7 @@ function createInvoiceBuffer(booking, invoice) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
-      margins: { top: 24, bottom: 24, left: 34, right: 34 },
+      margins: { top: 28, bottom: 28, left: 34, right: 34 },
       compress: false,
       info: {
         Title: `Tax Invoice ${invoice.invoiceNo}`,
@@ -85,231 +85,343 @@ function createInvoiceBuffer(booking, invoice) {
 
     try {
       const pageWidth = doc.page.width;
-      const pageHeight = doc.page.height;
       const margin = 34;
       const width = pageWidth - margin * 2;
-      const green = "#153C35";
-      const ink = "#1D2925";
-      const muted = "#555B58";
-      const border = "#343434";
-      const rose = "#F1E3E8";
-      const headFill = "#E8E9EF";
+      const colors = {
+        green: "#153C35",
+        gold: "#C99A58",
+        ink: "#23332D",
+        muted: "#6F7D75",
+        border: "#DCE5DF",
+        pale: "#F4F7F4",
+        greenPale: "#EAF2ED",
+        white: "#FFFFFF",
+      };
       const rcmTax = Number((invoice.totalAmount * 0.025).toFixed(2));
       const totalTax = Number((invoice.totalAmount * 0.05).toFixed(2));
       const totalWithGst = invoice.totalAmount + totalTax;
       const balanceDue = invoice.totalAmount - invoice.advanceAmount;
       const tripDates = `${displayDate(booking.departureDate)}${booking.returnDate ? ` to ${displayDate(booking.returnDate)}` : ""}`;
+      const distanceKm = Number.isFinite(Number(invoice.distanceKm)) ? Number(invoice.distanceKm) : null;
+      const ratePerKm = Number.isFinite(Number(invoice.ratePerKm)) ? Number(invoice.ratePerKm) : null;
+      const tollCharges = Number.isFinite(Number(invoice.tollCharges)) ? Number(invoice.tollCharges) : 0;
+      const distanceFare = Number.isFinite(Number(invoice.distanceFare))
+        ? Number(invoice.distanceFare)
+        : ratePerKm === null || distanceKm === null
+          ? invoice.totalAmount - tollCharges
+          : Number((distanceKm * ratePerKm).toFixed(2));
 
-      function cell(text, x, y, w, h, options = {}) {
-        doc.rect(x, y, w, h).fillAndStroke(options.fill || "#FFFFFF", options.stroke || border);
-        if (text === "") return;
-        const paddingX = options.paddingX === undefined ? 3 : options.paddingX;
+      function write(text, x, y, textWidth, options = {}) {
+        const textOptions = {
+          width: textWidth,
+          align: options.align || "left",
+          lineGap: 0,
+          ellipsis: options.ellipsis === false ? false : "…",
+        };
+        if (options.height) textOptions.height = options.height;
+        if (options.lineBreak !== undefined) textOptions.lineBreak = options.lineBreak;
         doc.font(options.bold ? "Helvetica-Bold" : "Helvetica")
-          .fontSize(options.size || 7.2)
-          .fillColor(options.color || ink)
-          .text(String(text), x + paddingX, y + 1, {
-            width: w - paddingX * 2,
-            height: h - 2,
-            align: options.align || "left",
-            valign: options.valign || "center",
-            lineGap: 0,
-          });
+          .fontSize(options.size || 8)
+          .fillColor(options.color || colors.ink)
+          .text(String(text), x, y, textOptions);
       }
 
-      function band(text, x, y, w, h, options = {}) {
-        cell(text, x, y, w, h, {
-          fill: options.fill || rose,
+      function panel(x, y, panelWidth, panelHeight, title) {
+        doc.roundedRect(x, y, panelWidth, panelHeight, 4)
+          .fillAndStroke(colors.white, colors.border);
+        doc.roundedRect(x, y, panelWidth, 20, 4).fill(colors.green);
+        doc.rect(x, y + 16, panelWidth, 4).fill(colors.green);
+        write(title.toUpperCase(), x + 10, y + 6, panelWidth - 20, {
           bold: true,
-          align: options.align || "center",
-          size: options.size || 7.2,
+          color: colors.white,
+          size: 7,
+          height: 9,
         });
       }
 
-      const leftWidth = width * 0.59;
-      const rightWidth = width - leftWidth;
-
-      function detailGridRow(labelText, value, x, y, totalWidth, rowHeight, fill) {
-        const labelWidth = 53;
-        cell(labelText, x, y, labelWidth, rowHeight, { fill, bold: true, size: 6.4 });
-        cell(value, x + labelWidth, y, totalWidth - labelWidth, rowHeight, { fill, size: 6.4 });
+      function row(x, y, rowWidth, label, value, options = {}) {
+        write(label, x + 10, y, rowWidth * 0.4, {
+          color: colors.muted,
+          size: options.size || 7.4,
+          height: options.height || 11,
+        });
+        write(value, x + rowWidth * 0.41, y, rowWidth * 0.55 - 10, {
+          bold: Boolean(options.bold),
+          align: "right",
+          size: options.size || 7.4,
+          height: options.height || 11,
+        });
+        if (!options.noRule) {
+          doc.moveTo(x + 10, y + (options.rowHeight || 17) - 3)
+            .lineTo(x + rowWidth - 10, y + (options.rowHeight || 17) - 3)
+            .lineWidth(0.35)
+            .strokeColor(colors.border)
+            .stroke();
+        }
       }
 
-      const distanceKm = Number.isFinite(Number(invoice.distanceKm))
-        ? Number(invoice.distanceKm).toLocaleString("en-IN", { maximumFractionDigits: 2 })
-        : "—";
+      function drawLine(y) {
+        doc.moveTo(margin, y).lineTo(pageWidth - margin, y)
+          .lineWidth(0.7).strokeColor(colors.border).stroke();
+      }
 
-      doc.rect(0, 0, pageWidth, 6).fill(green);
-      doc.rect(margin, 8, width, pageHeight - 16).lineWidth(1.2).strokeColor(green).stroke();
-      doc.font("Helvetica-Bold").fontSize(7.5).fillColor(ink)
-        .text(`BUDGET ID: ${booking.bookingCode}`, margin + 3, 16, { width: leftWidth });
-      doc.font("Helvetica").fontSize(6.6).fillColor(muted)
-        .text("TAX INVOICE  |  REGULAR: NO  |  RCM INVOICE: YES", margin + leftWidth, 16, { width: rightWidth - 3, align: "right" });
-      band("TAJ TOURS AND TRAVELS", margin, 30, width, 25, { size: 12 });
-
-      band("DETAILS OF SERVICE PROVIDER", margin, 55, leftWidth, 16, { size: 6.8 });
-      band("DOCUMENT DETAILS", margin + leftWidth, 55, rightWidth, 16, { size: 6.8 });
-      const providerRows = [
-        ["Name", "TAJ TOURS AND TRAVELS"],
-        ["Address", "Shop No. 1, Plot No. 84, Lala Lajpat Rai Colony, Bhopal"],
-        ["GSTIN", "23ARKPM2258H1ZS"],
-        ["State", "Madhya Pradesh  |  Code: 23"],
-      ];
-      providerRows.forEach(([key, value], index) => {
-        detailGridRow(key, value, margin, 71 + index * 18, leftWidth, 18, index % 2 ? "#F7F7F7" : "#FFFFFF");
-      });
-
-      const docX = margin + leftWidth;
-      const docRows = [
-        ["Invoice Date", displayDate(invoice.invoiceDate)],
-        ["Document No.", invoice.invoiceNo],
-        ["Vehicle No.", "—"],
-        ["Trip Dates", tripDates],
-      ];
-      docRows.forEach(([key, value], index) => {
-        detailGridRow(key, value, docX, 71 + index * 18, rightWidth, 18, index % 2 ? "#F7F7F7" : "#FFFFFF");
-      });
-
-      band("DETAILS OF SERVICE RECEIVER", margin, 143, width, 16, { size: 6.8 });
-      const receiverLeftWidth = width * 0.53;
-      const receiverRightX = margin + receiverLeftWidth;
-      const receiverRightWidth = width - receiverLeftWidth;
-      const receiverRows = [
-        ["Name", booking.fullName, "Place of Supply", booking.destination],
-        ["Phone", booking.phone, "Journey From", booking.origin],
-        ["Email", booking.email || "—", "Journey To", booking.destination],
-        ["Package", booking.packageType, "Travelers", String(booking.travelers)],
-      ];
-      receiverRows.forEach(([leftLabel, leftValue, rightLabel, rightValue], index) => {
-        const y = 159 + index * 18;
-        const fill = index % 2 ? "#F7F7F7" : "#FFFFFF";
-        detailGridRow(leftLabel, leftValue, margin, y, receiverLeftWidth, 18, fill);
-        detailGridRow(rightLabel, rightValue, receiverRightX, y, receiverRightWidth, 18, fill);
-      });
-
-      const tableY = 231;
-      const tableColumns = [25, 196, 62, 53, 47, 72, width - 455];
-      const tableHeadings = ["Sr.", "Description of Services - SAC", "Road KM", "Rate", "Per", "Amount", "Amount"];
-      let columnX = margin;
-      tableHeadings.forEach((heading, index) => {
-        cell(heading, columnX, tableY, tableColumns[index], 20, { fill: headFill, bold: true, align: "center", size: 6.1 });
-        columnX += tableColumns[index];
-      });
-
-      const itemY = tableY + 20;
-      const itemHeight = 39;
-      const itemValues = [
-        "1",
-        `Rental Cab Service - SAC 9966 (${booking.packageType})\n${booking.origin} to ${booking.destination}  |  ${tripDates}`,
-        distanceKm,
-        "—",
-        "Trip",
-        money(invoice.totalAmount),
-        money(invoice.totalAmount),
-      ];
-      columnX = margin;
-      itemValues.forEach((value, index) => {
-        cell(value, columnX, itemY, tableColumns[index], itemHeight, {
-          fill: "#FFFFFF",
-          bold: index === 5 || index === 6,
-          align: index === 1 ? "left" : "center",
-          size: index === 1 ? 6.5 : 6.2,
-          paddingX: index === 1 ? 5 : 3,
-        });
-        columnX += tableColumns[index];
-      });
-
-      const subtotalY = itemY + itemHeight;
-      const amountColumnsWidth = tableColumns[5] + tableColumns[6];
-      cell("Sub Total", margin, subtotalY, width - amountColumnsWidth, 17, { fill: "#F7F7F7", bold: true, align: "right", size: 6.8 });
-      cell(money(invoice.totalAmount), margin + width - amountColumnsWidth, subtotalY, tableColumns[5], 17, { fill: "#F7F7F7", bold: true, align: "right", size: 6.2 });
-      cell(money(invoice.totalAmount), margin + width - tableColumns[6], subtotalY, tableColumns[6], 17, { fill: "#F7F7F7", bold: true, align: "right", size: 6.2 });
-
-      const taxY = subtotalY + 17;
-      const taxLeftWidth = width * 0.4;
-      band("GST PAYABLE BY THE SERVICE RECEIVER UNDER RCM", margin, taxY, taxLeftWidth, 16, { size: 6.3 });
-      cell("Reverse Charge Mechanism\n\nGST is shown separately and is payable by the service receiver.", margin, taxY + 16, taxLeftWidth, 112.5, { size: 7, valign: "top", paddingX: 7 });
-
-      const taxX = margin + taxLeftWidth;
-      const taxWidth = width - taxLeftWidth;
-      const taxColumns = [taxWidth * 0.43, taxWidth * 0.16, taxWidth * 0.41];
-      const taxHeadings = ["GST", "Rate", "GST Amount"];
-      let taxColumnX = taxX;
-      taxHeadings.forEach((heading, index) => {
-        cell(heading, taxColumnX, taxY, taxColumns[index], 16, { fill: headFill, bold: true, align: "center", size: 6.5 });
-        taxColumnX += taxColumns[index];
-      });
-      const taxRows = [
-        ["CGST Tax", "2.5%", money(rcmTax)],
-        ["SGST Tax", "2.5%", money(rcmTax)],
-        ["IGST Tax", "0%", money(0)],
-        ["Total Tax", "5%", money(totalTax)],
-        ["Total with GST Amount", "", money(totalWithGst)],
-        ["Less: GST Payable under RCM", "", money(totalTax)],
-        ["Net receivable (without GST)", "", money(invoice.totalAmount)],
-        ["Total", "", money(invoice.totalAmount)],
-        ["Advance Paid", "", money(invoice.advanceAmount)],
-        ["Balance Due", "", money(balanceDue)],
-      ];
-      const taxRowHeight = 11.25;
-      taxRows.forEach((row, rowIndex) => {
-        let x = taxX;
-        row.forEach((value, index) => {
-          cell(value, x, taxY + 16 + rowIndex * taxRowHeight, taxColumns[index], taxRowHeight, {
-            fill: rowIndex === taxRows.length - 1 ? "#E5EFEA" : "#FFFFFF",
-            bold: rowIndex === 3 || rowIndex === 6 || rowIndex === 7 || rowIndex === taxRows.length - 1,
-            align: index === 0 ? "left" : "right",
-            size: 6.2,
+      function drawDataRows(x, y, panelWidth, rows, labelWidth) {
+        rows.forEach(([label, value], index) => {
+          const rowY = y + index * 17;
+          write(label, x + 10, rowY, labelWidth, { color: colors.muted, size: 7.3, height: 10 });
+          write(value, x + 12 + labelWidth, rowY, panelWidth - labelWidth - 24, {
+            bold: label === "Name",
+            size: 7.5,
+            height: 10,
           });
-          x += taxColumns[index];
+          if (index < rows.length - 1) {
+            doc.moveTo(x + 10, rowY + 14).lineTo(x + panelWidth - 10, rowY + 14)
+              .lineWidth(0.35).strokeColor(colors.border).stroke();
+          }
         });
-      });
+      }
 
-      const expensesY = taxY + 128.5;
-      band("DETAILS OF SUPPLIES / EXPENSES CLAIMED FOR REIMBURSEMENT", margin, expensesY, width, 15, { size: 6.5 });
-      const expenseColumns = [32, 69, 342, width - 443];
-      const expenseHeadings = ["No.", "Date", "Details", "Amount"];
-      columnX = margin;
-      expenseHeadings.forEach((heading, index) => {
-        cell(heading, columnX, expensesY + 15, expenseColumns[index], 15, { fill: headFill, bold: true, align: "center", size: 6.2 });
-        columnX += expenseColumns[index];
-      });
-      ["Parking", "Toll Charges", "Other Expenses"].forEach((item, index) => {
-        const y = expensesY + 30 + index * 13;
-        const values = [String(index + 1), "—", item, money(0)];
-        let x = margin;
-        values.forEach((value, colIndex) => {
-          cell(value, x, y, expenseColumns[colIndex], 13, { size: 6.2, align: colIndex === 2 ? "left" : "center" });
-          x += expenseColumns[colIndex];
+      doc.rect(0, 0, pageWidth, 7).fill(colors.green);
+      doc.circle(margin + 16, 51, 15).fillAndStroke(colors.greenPale, colors.gold);
+      write("T", margin + 11, 42, 10, { bold: true, color: colors.green, size: 17, height: 20 });
+      write("TAJ TOURS AND TRAVELS", margin + 40, 35, 250, { bold: true, color: colors.green, size: 15, height: 18 });
+      write("PERSONALISED INDIA JOURNEYS", margin + 40, 55, 250, { color: colors.muted, size: 7, height: 9 });
+      write("TAX INVOICE", pageWidth - margin - 190, 33, 190, { bold: true, color: colors.green, size: 18, align: "right", height: 22 });
+      write(`INVOICE ${invoice.invoiceNo}`, pageWidth - margin - 190, 59, 190, { bold: true, color: colors.ink, size: 8, align: "right", height: 11 });
+      write("ORIGINAL FOR RECIPIENT", pageWidth - margin - 190, 72, 190, { color: colors.muted, size: 6.5, align: "right", height: 9 });
+      drawLine(87);
+
+      const gap = 12;
+      const providerWidth = width * 0.58;
+      const detailsWidth = width - providerWidth - gap;
+      const detailsX = margin + providerWidth + gap;
+      panel(margin, 98, providerWidth, 94, "Service provider");
+      panel(detailsX, 98, detailsWidth, 94, "Invoice details");
+      drawDataRows(margin, 125, providerWidth, [
+        ["Name", "Taj Tours and Travels"],
+        ["Address", "Plot 84, Lala Lajpat Rai Colony, Bhopal"],
+        ["GSTIN", "23ARKPM2258H1ZS"],
+        ["State", "Madhya Pradesh  |  Code 23"],
+      ], 48);
+      drawDataRows(detailsX, 125, detailsWidth, [
+        ["Invoice date", displayDate(invoice.invoiceDate)],
+        ["Booking ref.", booking.bookingCode],
+        ["Place of supply", booking.destination],
+        ["Document type", "Tax invoice  |  RCM"],
+      ], 68);
+
+      const partyY = 204;
+      const partyGap = 12;
+      const partyWidth = (width - partyGap) / 2;
+      const journeyX = margin + partyWidth + partyGap;
+      panel(margin, partyY, partyWidth, 101, "Bill to");
+      panel(journeyX, partyY, partyWidth, 101, "Journey details");
+      drawDataRows(margin, partyY + 27, partyWidth, [
+        ["Name", booking.fullName],
+        ["Phone", booking.phone],
+        ["Email", booking.email || "—"],
+        ["Travelers", String(booking.travelers)],
+      ], 51);
+      drawDataRows(journeyX, partyY + 27, partyWidth, [
+        ["Route", `${booking.origin} to ${booking.destination}`],
+        ["Travel dates", tripDates],
+        ["Trip style", booking.packageType],
+        ["Road distance", distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km`],
+      ], 70);
+
+      write("SERVICE AND FARE BREAKDOWN", margin, 322, width, { bold: true, color: colors.green, size: 8, height: 11 });
+      const tableY = 338;
+      const tableColumns = [215, 77, 105, width - 397];
+      const headings = ["DESCRIPTION", "QUANTITY", "RATE", "AMOUNT (INR)"];
+      let columnX = margin;
+      headings.forEach((heading, index) => {
+        const columnWidth = tableColumns[index];
+        doc.rect(columnX, tableY, columnWidth, 22).fill(colors.green);
+        write(heading, columnX + 7, tableY + 7, columnWidth - 14, {
+          bold: true,
+          color: colors.white,
+          size: 6.8,
+          align: index === 0 ? "left" : "right",
+          height: 9,
         });
+        columnX += columnWidth;
       });
-      const expensesTotalY = expensesY + 69;
-      cell("Out of Pocket Expenses not charged above", margin, expensesTotalY, width - expenseColumns[3], 15, { fill: "#F7F7F7", bold: true, align: "right", size: 6.2 });
-      cell(money(0), margin + width - expenseColumns[3], expensesTotalY, expenseColumns[3], 15, { fill: "#F7F7F7", align: "right", size: 6.2 });
 
-      const wordsY = expensesTotalY + 15;
-      cell(`Amount Chargeable (in words): ${amountInWords(invoice.totalAmount)}`, margin, wordsY, width, 21, { fill: "#F7F7F7", bold: true, size: 6.3, paddingX: 6 });
+      function itemRow(y, height, description, detail, quantity, rate, amount, shaded = false) {
+        doc.rect(margin, y, width, height)
+          .fillAndStroke(shaded ? colors.pale : colors.white, colors.border);
+        write(description, margin + 8, y + 5, tableColumns[0] - 16, {
+          bold: true,
+          size: 8,
+          height: 10,
+        });
+        if (detail) {
+          write(detail, margin + 8, y + 18, tableColumns[0] - 16, {
+            color: colors.muted,
+            size: 6.8,
+            height: 9,
+          });
+        }
+        let x = margin + tableColumns[0];
+        [quantity, rate, money(amount)].forEach((value, index) => {
+          write(value, x + 5, y + 8, tableColumns[index + 1] - 12, {
+            align: "right",
+            size: 7.5,
+            height: 10,
+          });
+          x += tableColumns[index + 1];
+        });
+      }
 
-      cell("Road distance calculated using OpenStreetMap data. © OpenStreetMap contributors.", margin, wordsY + 21, width, 10, { size: 5.5, color: muted });
-      const footerY = wordsY + 31;
-      const footerLeftWidth = width * 0.58;
-      band("DECLARATION", margin, footerY, footerLeftWidth, 16, { size: 6.5 });
-      band("BANK DETAILS", margin + footerLeftWidth, footerY, width - footerLeftWidth, 16, { size: 6.5 });
-      cell("PAN: ARKPM2258H\n\nWe declare that the details above describe the services provided for this booking and that the invoice particulars are correct.", margin, footerY + 16, footerLeftWidth, 70, { size: 6.6, valign: "top", paddingX: 7 });
-      const bankX = margin + footerLeftWidth;
-      const bankWidth = width - footerLeftWidth;
-      [
-        ["Bank Name", "Contact travel team"],
-        ["Account No.", "Available on request"],
-        ["Branch / IFSC", "Available on request"],
-      ].forEach(([key, value], index) => {
-        const y = footerY + 16 + index * 18;
-        cell(key, bankX, y, 74, 18, { fill: index % 2 ? "#F7F7F7" : "#FFFFFF", bold: true, size: 6.2 });
-        cell(value, bankX + 74, y, bankWidth - 74, 18, { fill: index % 2 ? "#F7F7F7" : "#FFFFFF", size: 6.2 });
+      itemRow(
+        tableY + 22,
+        34,
+        ratePerKm === null ? "Travel service" : "Road travel service",
+        `${booking.origin} to ${booking.destination}  |  ${tripDates}`,
+        distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km`,
+        ratePerKm === null ? "As billed" : `${money(ratePerKm)} / km`,
+        distanceFare,
+      );
+      itemRow(tableY + 56, 27, "Toll charges", "Road tolls for this journey", "—", "—", tollCharges, true);
+
+      const subtotalY = tableY + 83;
+      doc.rect(margin, subtotalY, width, 23).fill(colors.greenPale);
+      write("INVOICE SUBTOTAL", margin + 8, subtotalY + 7, width - tableColumns[3] - 16, {
+        bold: true,
+        color: colors.green,
+        size: 7.5,
+        height: 10,
       });
-      const signatureY = footerY + 86;
-      band("SUBJECT TO BHOPAL JURISDICTION", margin, signatureY, footerLeftWidth, 18, { size: 6.2 });
-      cell("For TAJ TOURS AND TRAVELS", bankX, signatureY, bankWidth, 34, { bold: true, align: "center", size: 7 });
-      cell("Authorized Signatory", bankX, signatureY + 34, bankWidth, 18, { align: "center", size: 6.3 });
+      write(money(invoice.totalAmount), margin + width - tableColumns[3] - 7, subtotalY + 7, tableColumns[3] - 14, {
+        bold: true,
+        color: colors.green,
+        size: 8,
+        align: "right",
+        height: 10,
+      });
+
+      const summaryY = 461;
+      const summaryLeftWidth = 222;
+      const summaryRightX = margin + summaryLeftWidth + gap;
+      const summaryRightWidth = width - summaryLeftWidth - gap;
+      const summaryHeight = 145;
+      panel(margin, summaryY, summaryLeftWidth, summaryHeight, "Tax treatment");
+      doc.roundedRect(margin + 10, summaryY + 31, summaryLeftWidth - 20, 102, 3)
+        .fill(colors.greenPale);
+      write("REVERSE CHARGE MECHANISM", margin + 20, summaryY + 42, summaryLeftWidth - 40, {
+        bold: true,
+        color: colors.green,
+        size: 8,
+        height: 11,
+      });
+      write("GST is shown separately. The service receiver is responsible for payment of GST under RCM.", margin + 20, summaryY + 62, summaryLeftWidth - 40, {
+        color: colors.ink,
+        size: 8,
+        height: 45,
+      });
+      write("CGST 2.5%  +  SGST 2.5%", margin + 20, summaryY + 112, summaryLeftWidth - 40, {
+        color: colors.muted,
+        size: 7,
+        height: 10,
+      });
+
+      panel(summaryRightX, summaryY, summaryRightWidth, summaryHeight, "Payment summary");
+      const totals = [
+        ["CGST (2.5%)", money(rcmTax)],
+        ["SGST (2.5%)", money(rcmTax)],
+        ["Total GST under RCM", money(totalTax)],
+        ["Invoice value incl. GST", money(totalWithGst)],
+        ["Less: GST payable by receiver", `− ${money(totalTax)}`],
+        ["Net payable to provider", money(invoice.totalAmount)],
+        ["Advance received", money(invoice.advanceAmount)],
+        ["Balance due", money(balanceDue)],
+      ];
+      const totalsRowHeight = 15.3;
+      totals.forEach(([label, value], index) => {
+        const y = summaryY + 25 + index * totalsRowHeight;
+        if (index === totals.length - 1) {
+          doc.rect(summaryRightX + 1, y - 2, summaryRightWidth - 2, totalsRowHeight)
+            .fill(colors.greenPale);
+        }
+        write(label, summaryRightX + 10, y + 1, summaryRightWidth * 0.57, {
+          bold: index === 2 || index === 5 || index === 7,
+          color: index === 7 ? colors.green : colors.ink,
+          size: 7,
+          height: 9,
+        });
+        write(value, summaryRightX + summaryRightWidth * 0.6, y + 1, summaryRightWidth * 0.36 - 10, {
+          bold: index === 2 || index === 5 || index === 7,
+          color: index === 7 ? colors.green : colors.ink,
+          align: "right",
+          size: 7,
+          height: 9,
+        });
+        if (index < totals.length - 1) {
+          doc.moveTo(summaryRightX + 10, y + totalsRowHeight - 2)
+            .lineTo(summaryRightX + summaryRightWidth - 10, y + totalsRowHeight - 2)
+            .lineWidth(0.3)
+            .strokeColor(colors.border)
+            .stroke();
+        }
+      });
+
+      doc.roundedRect(margin, 615, width, 30, 3).fill(colors.pale);
+      write("AMOUNT IN WORDS", margin + 10, 620, 104, { bold: true, color: colors.muted, size: 6.5, height: 8 });
+      write(amountInWords(invoice.totalAmount), margin + 118, 620, width - 130, {
+        bold: true,
+        size: 7.2,
+        height: 18,
+      });
+
+      const footerY = 657;
+      const footerLeftWidth = width * 0.52;
+      const footerRightX = margin + footerLeftWidth + gap;
+      const footerRightWidth = width - footerLeftWidth - gap;
+      panel(margin, footerY, footerLeftWidth, 99, "Declaration");
+      write("We declare that the details above describe the services provided for this booking and that the invoice particulars are correct.", margin + 11, footerY + 30, footerLeftWidth - 22, {
+        color: colors.ink,
+        size: 7.4,
+        height: 38,
+      });
+      write("PAN  ARKPM2258H", margin + 11, footerY + 75, footerLeftWidth - 22, {
+        bold: true,
+        color: colors.muted,
+        size: 7,
+        height: 9,
+      });
+
+      panel(footerRightX, footerY, footerRightWidth, 99, "Bank details and authorization");
+      write("Bank and account details available from the travel team.", footerRightX + 11, footerY + 29, footerRightWidth - 22, {
+        color: colors.ink,
+        size: 7.2,
+        height: 12,
+      });
+      doc.moveTo(footerRightX + 11, footerY + 65)
+        .lineTo(footerRightX + footerRightWidth - 11, footerY + 65)
+        .lineWidth(0.5)
+        .strokeColor(colors.border)
+        .stroke();
+      write("For Taj Tours and Travels  |  Authorized signatory", footerRightX + 11, footerY + 72, footerRightWidth - 22, {
+        bold: true,
+        color: colors.green,
+        size: 7.1,
+        align: "right",
+        height: 10,
+      });
+
+      drawLine(766);
+      write("Thank you for travelling with Taj Tours and Travels.", margin, 775, width, {
+        color: colors.muted,
+        size: 7,
+        align: "center",
+        height: 9,
+      });
+      write("Road distance calculated using OpenStreetMap data. © OpenStreetMap contributors.", margin, 788, width, {
+        color: colors.muted,
+        size: 5.8,
+        align: "center",
+        height: 8,
+      });
       doc.end();
     } catch (error) {
       reject(error);
@@ -367,6 +479,9 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       { header: "Balance (INR)", key: "balanceDue", width: 16 },
       { header: "Request notes", key: "notes", width: 40 },
       { header: "Distance (KM)", key: "distanceKm", width: 16 },
+      { header: "Distance fare (INR)", key: "distanceFare", width: 20 },
+      { header: "Rate per KM (INR)", key: "ratePerKm", width: 18 },
+      { header: "Toll charges (INR)", key: "tollCharges", width: 18 },
     ];
     styleHeader(sheet.getRow(1));
   }
@@ -375,13 +490,25 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
   if (!sheet) {
     throw new Error(`The backup workbook is missing its Invoices sheet: ${backupPath}`);
   }
-  let distanceColumnIndex = sheet.getRow(1).values.indexOf("Distance (KM)");
-  if (distanceColumnIndex < 1) {
-    distanceColumnIndex = sheet.columnCount + 1;
-    sheet.getCell(1, distanceColumnIndex).value = "Distance (KM)";
-    sheet.getColumn(distanceColumnIndex).width = 16;
-    styleHeader(sheet.getRow(1));
+  const pricingColumns = [
+    ["Distance (KM)", "distanceKm", 16],
+    ["Distance fare (INR)", "distanceFare", 20],
+    ["Rate per KM (INR)", "ratePerKm", 18],
+    ["Toll charges (INR)", "tollCharges", 18],
+  ];
+  const pricingColumnIndexes = {};
+  let addedPricingHeaders = false;
+  for (const [header, key, columnWidth] of pricingColumns) {
+    let columnIndex = sheet.getRow(1).values.indexOf(header);
+    if (columnIndex < 1) {
+      columnIndex = sheet.columnCount + 1;
+      sheet.getCell(1, columnIndex).value = header;
+      sheet.getColumn(columnIndex).width = columnWidth;
+      addedPricingHeaders = true;
+    }
+    pricingColumnIndexes[key] = columnIndex;
   }
+  if (addedPricingHeaders) styleHeader(sheet.getRow(1));
   const archivedRowIndex = sheet.getColumn(1).values.findIndex(
     (value, index) => index > 1 && value === booking.bookingCode,
   );
@@ -407,7 +534,9 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
   } else {
     row = sheet.getRow(archivedRowIndex);
   }
-  row.getCell(distanceColumnIndex).value = invoice.distanceKm;
+  for (const [key, columnIndex] of Object.entries(pricingColumnIndexes)) {
+    row.getCell(columnIndex).value = invoice[key];
+  }
   await writeAtomically(backupPath, await workbook.xlsx.writeBuffer());
 }
 
