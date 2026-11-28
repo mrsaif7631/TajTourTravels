@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f7f5">
+    <title>Tax Invoice - Taj Tours and Travels</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/invoice.js" defer></script>
+  </head>
+  <body>
+    <header class="app-bar no-print">
+      <div class="app-title">
+        <span class="app-mark">TT</span>
+        <div>
+          <strong>Invoice</strong>
+          <small>BUDGET ID: 45517</small>
+        </div>
+      </div>
+      <button type="button" id="print-invoice">Print invoice</button>
+    </header>
+
+    <main class="invoice-page">
+      <article class="invoice" id="invoice">
+        <div class="top-rule">
+          <span>BUDGET ID 45517</span>
+          <div class="top-meta">
+            <span>Document Type</span>
+            <strong>TAX INVOICE</strong>
+          </div>
+        </div>
+
+        <section class="company-name">TAJ TOURS AND TRAVELS</section>
+
+        <section class="invoice-details">
+          <div class="left-detail">
+            <div class="detail-title">Details of Service Provider</div>
+            <div class="provider-grid">
+              <span><b>Name</b></span><strong>TAJ TOURS AND TRAVELS</strong>
+              <span><b>Add:</b></span><strong>Shop No. 1 – Plot No. 84 Lala Lajpat Rai Colony, Biloli<br>Goverise alroad</strong>
+              <span><b>State:</b></span><strong>23-MP-Madhya Pradesh</strong>
+              <span><b>Address</b></span><strong>INDORE</strong>
+            </div>
+          </div>
+          <div class="right-detail">
+            <div class="detail-row"><span>Document No:</span><strong>NO 02/11/2026</strong></div>
+            <div class="detail-row"><span>Document Date:</span><strong>02/11/2026</strong></div>
+            <div class="detail-row"><span>Code:</span><strong>23</strong></div>
+          </div>
+        </section>
+
+        <section class="party-grid">
+          <div class="party-left">
+            <div class="detail-title">Details of Service Receiver</div>
+            <div class="receiver-grid">
+              <span><b>Name</b></span><strong>MR.JISHNU KRISHNAN (HUNY HIGHAPLL)</strong>
+              <span><b>GSTIN:</b></span><strong>23AABN2663X2Z1</strong>
+              <span><b>State:</b></span><strong>Madhya Pradesh &nbsp;&nbsp; Code: 23</strong>
+            </div>
+          </div>
+          <div class="party-right">
+            <div class="detail-row"><span>Place of Supply:</span><strong>MP</strong></div>
+            <div class="detail-row"><span>State:</span><strong>23</strong></div>
+            <div class="detail-row"><strong>New Delhi Telesion Ltd.</strong></div>
+          </div>
+        </section>
+
+        <section class="items-table">
+          <table>
+            <thead>
+              <tr>
+                <th>S.No.</th>
+                <th>Description of Services - SAC</th>
+                <th>KM/Hight-JHJ</th>
+                <th>Rate</th>
+                <th>Per</th>
+                <th>Amount</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1.</td><td>Start Charge<br><small>1.40 km</small></td><td>1771</td><td>1806</td><td>KM</td><td>31,878.00</td><td>31,878.00</td>
+              </tr>
+              <tr>
+                <td>2.</td><td>Service Charge - 1.40</td><td></td><td>0.01</td><td>Night</td><td>1.00</td><td>1.00</td>
+              </tr>
+              <tr>
+                <td>3.</td><td>Hotel Charges</td><td></td><td>36</td><td>Hour</td><td>1,236.00</td><td>1,236.00</td>
+              </tr>
+              <tr class="subtotal-row"><td colspan="5">Sub Total</td><td>34,678.00</td><td>34,678.00</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="summary-grid">
+          <div class="reverse-left">
+            <b>GST Payable by the Service receiver under RCM</b>
+            <div>Reverse Charge Mechanism</div>
+          </div>
+          <table class="tax-table">
+            <thead><tr><th>GST</th><th>CGST</th><th>SGST</th></tr></thead>
+            <tbody>
+              <tr><td>CGST Tax</td><td>6%</td><td>866.00</td></tr>
+              <tr><td>SGST Tax</td><td>6%</td><td>866.00</td></tr>
+              <tr><td>IGST Tax</td><td>—</td><td>—</td></tr>
+              <tr><td colspan="2">Other Allowance</td><td>1,733.00</td></tr>
+              <tr><td colspan="2">Total CGST/SGST Amount</td><td>34,413.00</td></tr>
+              <tr><td colspan="2">Net Amount</td><td>1,733.00</td></tr>
+              <tr><td colspan="2">Round Amount / Telesion Under MCM</td><td>1,733.00</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="grand-table">
+          <table>
+            <thead><tr><th>No.</th><th>SAC</th><th>Taxing</th><th>Details of Support / Government / Advance</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr><td>1.</td><td></td><td>Parking</td><td></td><td></td></tr>
+              <tr><td>2.</td><td></td><td>Fuel Charges</td><td></td><td></td></tr>
+              <tr><td>3.</td><td></td><td>Other Charges</td><td></td><td></td></tr>
+              <tr class="grand-total"><td colspan="4">Out of Pocket Expenses not chargeable above &nbsp;&nbsp; Total Expenses</td><td>34,678.00</td></tr>
+              <tr class="grand-total dark"><td colspan="4">GRAND TOTAL</td><td>34,678.00</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="bank-grid">
+          <div class="amount-words"><b>PAY: ARNP/M22SH1</b></div>
+          <div class="bank-details">
+            <b>Bank Details</b>
+            <div>Bank Name</div>
+            <div>Account No:</div>
+            <div>IFSC Code:</div>
+          </div>
+          <div class="bank-meta">
+            <b>CURRENT ACCOUNT NO</b>
+          </div>
+        </section>
+
+        <footer class="invoice-footer">
+          <div>Travel Tolis and Travels</div>
+          <b>TAJ TOURS AND TRAVELS</b>
+          <button type="button" class="no-print">SUBJECT TO BHOPAL JURISDICTION</button>
+          <span>Proprietor</span>
+        </footer>
+      </article>
+    </main>
+  </body>
+</html>

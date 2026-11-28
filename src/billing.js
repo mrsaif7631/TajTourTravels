@@ -60,43 +60,48 @@ async function createInvoiceBuffer(booking, invoice) {
   sheet.getCell("E4").font = { bold: true, color: { argb: "FF19854F" } };
 
   sheet.mergeCells("A5:D5");
-  sheet.getCell("A5").value = `Address: ${booking.origin}`;
+  sheet.getCell("A5").value = "Address: Lala Lajpat Rai Colony, Bhopal";
   sheet.mergeCells("E5:G5");
   sheet.getCell("E5").value = invoice.invoiceNo;
 
   sheet.mergeCells("A6:D6");
-  sheet.getCell("A6").value = `State: 23-MP Madhya Pradesh`;
+  sheet.getCell("A6").value = "State: Madhya Pradesh (23)";
   sheet.mergeCells("E6:G6");
   sheet.getCell("E6").value = `Invoice Date: ${invoice.invoiceDate}`;
 
   sheet.mergeCells("A7:D7");
   sheet.getCell("A7").value = "Details of Service Receiver";
   sheet.mergeCells("E7:G7");
-  sheet.getCell("E7").value = "Place of Supply: MP";
+  sheet.getCell("E7").value = "Place of Supply: Madhya Pradesh";
 
   sheet.mergeCells("A8:D8");
   sheet.getCell("A8").value = `Name: ${booking.fullName}`;
   sheet.mergeCells("E8:G8");
   sheet.getCell("E8").value = `Phone: ${booking.phone}`;
   sheet.mergeCells("A9:D9");
-  sheet.getCell("A9").value = `Destination: ${booking.destination}`;
+  sheet.getCell("A9").value = `Journey: ${booking.origin} to ${booking.destination}`;
   sheet.mergeCells("E9:G9");
-  sheet.getCell("E9").value = `Travelers: ${booking.travelers}`;
+  sheet.getCell("E9").value = `Dates: ${booking.departureDate}${booking.returnDate ? ` to ${booking.returnDate}` : ""}`;
+  sheet.mergeCells("A10:D10");
+  sheet.getCell("A10").value = `Package: ${booking.packageType}`;
+  sheet.mergeCells("E10:G10");
+  sheet.getCell("E10").value = `Travelers: ${booking.travelers}`;
 
   const header = sheet.addRow(["S.No.", "Description of Services - SAC", "KM/Hight-JHJ", "Rate", "Per", "Amount", "Amount"]);
   styleHeader(header);
   header.height = 30;
-  sheet.addRow(["1.", `${booking.packageType} - Tour Service`, "", money(invoice.totalAmount), "", money(invoice.totalAmount), money(invoice.totalAmount)]);
+  sheet.addRow(["1.", `${booking.packageType} tour service: ${booking.origin} to ${booking.destination}`, "", "", "", money(invoice.totalAmount), money(invoice.totalAmount)]);
   sheet.addRow(["", "", "", "", "Sub Total", money(invoice.totalAmount), money(invoice.totalAmount)]);
 
   sheet.addRow([]);
   sheet.mergeCells(`A${sheet.rowCount}:D${sheet.rowCount}`);
-  sheet.getCell(`A${sheet.rowCount}`).value = "GST Payable by the Service Receiver";
-  sheet.getCell(`E${sheet.rowCount}`).value = "GST";
-  sheet.getCell(`F${sheet.rowCount}`).value = "CGST";
-  sheet.getCell(`G${sheet.rowCount}`).value = "SGST";
-  sheet.addRow(["", "", "", "", "CGST", "6%", money(invoice.totalAmount * 0.06)]);
-  sheet.addRow(["", "", "", "", "SGST", "6%", money(invoice.totalAmount * 0.06)]);
+  sheet.getCell(`A${sheet.rowCount}`).value = "GST payable by the Service Receiver under RCM";
+  sheet.getCell(`E${sheet.rowCount}`).value = "Tax";
+  sheet.getCell(`F${sheet.rowCount}`).value = "Rate";
+  sheet.getCell(`G${sheet.rowCount}`).value = "Amount";
+  const rcmTax = Number((invoice.totalAmount * 0.025).toFixed(2));
+  sheet.addRow(["", "", "", "", "CGST", "2.5%", money(rcmTax)]);
+  sheet.addRow(["", "", "", "", "SGST", "2.5%", money(rcmTax)]);
   sheet.addRow(["", "", "", "", "Balance Due", "", money(invoice.totalAmount - invoice.advanceAmount)]);
   sheet.addRow(["", "", "", "", "Advance Paid", "", money(invoice.advanceAmount)]);
   sheet.addRow(["", "", "", "", "Grand Total", "", money(invoice.totalAmount)]);
@@ -222,4 +227,4 @@ async function archiveInvoice(booking, invoice, backupDir) {
   return invoiceBuffer;
 }
 
-module.exports = { archiveInvoice };
+module.exports = { archiveInvoice, createInvoiceBuffer };

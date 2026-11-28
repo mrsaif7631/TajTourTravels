@@ -38,8 +38,11 @@ test("archives an invoice workbook and one repeat-safe backup row", async (t) =>
   await invoiceWorkbook.xlsx.load(invoiceBuffer);
   const invoiceSheet = invoiceWorkbook.getWorksheet("Travel Invoice");
   assert.ok(invoiceSheet);
-  assert.ok(invoiceSheet.getSheetValues().flat().includes(booking.bookingCode));
-  assert.ok(invoiceSheet.getSheetValues().flat().includes("₹32,500.00"));
+  const invoiceValues = invoiceSheet.getSheetValues().flat();
+  assert.ok(invoiceValues.includes(booking.bookingCode));
+  assert.ok(invoiceValues.includes(`Name: ${booking.fullName}`));
+  assert.ok(invoiceValues.includes("2.5%"));
+  assert.ok(invoiceValues.includes("₹32,500.00"));
 
   const backupWorkbook = new ExcelJS.Workbook();
   await backupWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));

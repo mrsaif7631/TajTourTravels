@@ -3,148 +3,133 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f3f7f5">
-    <title>Tax Invoice - Taj Tours and Travels</title>
+    <meta name="theme-color" content="#153c35">
+    <meta name="description" content="Plan a personalized India journey with Taj Tours and Travels.">
+    <title>Taj Tours and Travels | Plan your journey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
     <script src="/app.js" defer></script>
   </head>
-  <body>
-    <header class="app-bar no-print">
-      <div class="app-title">
-        <span class="app-mark">TT</span>
-        <div>
-          <strong>Invoice</strong>
-          <small>BUDGET ID: 45517</small>
-        </div>
-      </div>
-      <button type="button" id="print-invoice">Print invoice</button>
+  <body class="home-page">
+    <header class="home-header">
+      <a class="home-brand" href="/" aria-label="Taj Tours and Travels home">
+        <span class="home-brand-mark">T</span>
+        <span>TAJ <small>TOURS &amp; TRAVELS</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#journeys">Journeys</a>
+        <a href="#about">About</a>
+        <a href="#plan">Plan a trip</a>
+      </nav>
+      <a class="home-cta" href="#plan">Start planning <span>↗</span></a>
     </header>
 
-    <main class="invoice-page">
-      <article class="invoice" id="invoice">
-        <div class="top-rule">
-          <span>BUDGET ID 45517</span>
-          <div class="top-meta">
-            <span>Document Type</span>
-            <strong>TAX INVOICE</strong>
-          </div>
+    <main>
+      <section class="home-hero">
+        <div class="home-hero-shade"></div>
+        <div class="home-hero-content">
+          <span class="home-eyebrow">PERSONALIZED INDIA JOURNEYS</span>
+          <h1>Travel your way.<br><em>We’ll take care of the details.</em></h1>
+          <p>From the first idea to the journey home, we help make every trip feel like it was made just for you.</p>
+          <a class="home-button" href="#plan">Plan your journey <span>→</span></a>
         </div>
+        <span class="hero-caption">THOUGHTFULLY PLANNED. PERSONALLY REMEMBERED.</span>
+      </section>
 
-        <section class="company-name">TAJ TOURS AND TRAVELS</section>
+      <section class="home-intro" id="about">
+        <div>
+          <span class="home-eyebrow dark">THE TAJ DIFFERENCE</span>
+          <h2>More than a trip.<br><em>A feeling you bring home.</em></h2>
+        </div>
+        <p>Every traveler is different. We listen first, then bring together local know-how and thoughtful details to help your journey feel truly yours.</p>
+      </section>
 
-        <section class="invoice-details">
-          <div class="left-detail">
-            <div class="detail-title">Details of Service Provider</div>
-            <div class="provider-grid">
-              <span><b>Name</b></span><strong>TAJ TOURS AND TRAVELS</strong>
-              <span><b>Add:</b></span><strong>Shop No. 1 – Plot No. 84 Lala Lajpat Rai Colony, Biloli<br>Goverise alroad</strong>
-              <span><b>State:</b></span><strong>23-MP-Madhya Pradesh</strong>
-              <span><b>Address</b></span><strong>INDORE</strong>
-            </div>
+      <section class="home-journeys" id="journeys">
+        <div class="home-section-heading">
+          <div><span class="home-eyebrow dark">FIND YOUR KIND OF AWAY</span><h2>Where will you go next?</h2></div>
+          <a href="#plan">Build a custom trip <span>↗</span></a>
+        </div>
+        <div class="home-journey-grid">
+          <a class="home-journey palace" href="#plan"><span>ROYAL ROUTES</span><strong>Palaces &amp; pink skies</strong><small>Explore Rajasthan</small></a>
+          <a class="home-journey hills" href="#plan"><span>SLOW ESCAPES</span><strong>Quiet in the hills</strong><small>Find your mountain moment</small></a>
+          <a class="home-journey coast" href="#plan"><span>COASTAL DAYS</span><strong>Where the sea slows time</strong><small>Take the scenic route</small></a>
+        </div>
+      </section>
+
+      <section class="home-quote">
+        <p>“The best trips don't feel planned.<br><em>They feel like they were made for you.</em>”</p>
+        <span>THAT’S THE TAJ WAY</span>
+      </section>
+
+      <section class="home-planning" id="plan">
+        <div class="home-planning-copy">
+          <span class="home-eyebrow dark">YOUR NEXT CHAPTER</span>
+          <h2>Tell us what<br>you’re <em>dreaming of.</em></h2>
+          <p>Share a few details and our travel team will be in touch to shape a trip around you. No pressure, just a good place to start.</p>
+          <a href="/invoice.html" class="sample-invoice-link">View the sample tax invoice ↗</a>
+        </div>
+        <form class="booking-form" id="booking-form">
+          <div class="booking-form-heading"><strong>LET’S GET TO KNOW YOUR PLANS</strong><span>✳</span></div>
+          <div class="booking-form-row">
+            <label>Your name<input name="fullName" autocomplete="name" placeholder="How should we address you?" required maxlength="100"></label>
+            <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 00000 00000" required maxlength="30"></label>
           </div>
-          <div class="right-detail">
-            <div class="detail-row"><span>Document No:</span><strong>NO 02/11/2026</strong></div>
-            <div class="detail-row"><span>Document Date:</span><strong>02/11/2026</strong></div>
-            <div class="detail-row"><span>Code:</span><strong>23</strong></div>
+          <label>Email address <span class="field-optional">(optional)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="150"></label>
+          <div class="booking-form-row">
+            <label>Starting from<input name="origin" placeholder="Your city" required maxlength="100"></label>
+            <label>Where to?<input name="destination" placeholder="A place on your mind" required maxlength="100"></label>
           </div>
-        </section>
-
-        <section class="party-grid">
-          <div class="party-left">
-            <div class="detail-title">Details of Service Receiver</div>
-            <div class="receiver-grid">
-              <span><b>Name</b></span><strong>MR.JISHNU KRISHNAN (HUNY HIGHAPLL)</strong>
-              <span><b>GSTIN:</b></span><strong>23AABN2663X2Z1</strong>
-              <span><b>State:</b></span><strong>Madhya Pradesh &nbsp;&nbsp; Code: 23</strong>
-            </div>
+          <div class="booking-form-row three">
+            <label>Departure<input name="departureDate" type="date" required></label>
+            <label>Return <span class="field-optional">(optional)</span><input name="returnDate" type="date"></label>
+            <label>Travelers<select name="travelers" required>
+              <option value="1">1 traveler</option><option value="2" selected>2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option><option value="9">9 travelers</option><option value="10">10 travelers</option>
+            </select></label>
           </div>
-          <div class="party-right">
-            <div class="detail-row"><span>Place of Supply:</span><strong>MP</strong></div>
-            <div class="detail-row"><span>State:</span><strong>23</strong></div>
-            <div class="detail-row"><strong>New Delhi Telesion Ltd.</strong></div>
-          </div>
-        </section>
+          <label>What kind of trip feels right?
+            <select name="packageType" required>
+              <option value="" disabled selected>Choose a travel style</option>
+              <option>Royal &amp; heritage</option><option>Mountains &amp; nature</option><option>Coastal escape</option><option>Family holiday</option><option>Spiritual journey</option><option>Something else</option>
+            </select>
+          </label>
+          <label>Anything else we should know? <span class="field-optional">(optional)</span><textarea name="notes" rows="3" placeholder="A special occasion, a place you love, or anything you'd like us to keep in mind." maxlength="1000"></textarea></label>
+          <div class="booking-form-bottom"><button type="submit">Send my trip request <span>→</span></button><span>Just a request — no payment needed.</span></div>
+          <p class="booking-message" id="booking-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
 
-        <section class="items-table">
-          <table>
-            <thead>
-              <tr>
-                <th>S.No.</th>
-                <th>Description of Services - SAC</th>
-                <th>KM/Hight-JHJ</th>
-                <th>Rate</th>
-                <th>Per</th>
-                <th>Amount</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>1.</td><td>Start Charge<br><small>1.40 km</small></td><td>1771</td><td>1806</td><td>KM</td><td>31,878.00</td><td>31,878.00</td>
-              </tr>
-              <tr>
-                <td>2.</td><td>Service Charge - 1.40</td><td></td><td>0.01</td><td>Night</td><td>1.00</td><td>1.00</td>
-              </tr>
-              <tr>
-                <td>3.</td><td>Hotel Charges</td><td></td><td>36</td><td>Hour</td><td>1,236.00</td><td>1,236.00</td>
-              </tr>
-              <tr class="subtotal-row"><td colspan="5">Sub Total</td><td>34,678.00</td><td>34,678.00</td></tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section class="summary-grid">
-          <div class="reverse-left">
-            <b>GST Payable by the Service receiver under RCM</b>
-            <div>Reverse Charge Mechanism</div>
-          </div>
-          <table class="tax-table">
-            <thead><tr><th>GST</th><th>CGST</th><th>SGST</th></tr></thead>
-            <tbody>
-              <tr><td>CGST Tax</td><td>6%</td><td>866.00</td></tr>
-              <tr><td>SGST Tax</td><td>6%</td><td>866.00</td></tr>
-              <tr><td>IGST Tax</td><td>—</td><td>—</td></tr>
-              <tr><td colspan="2">Other Allowance</td><td>1,733.00</td></tr>
-              <tr><td colspan="2">Total CGST/SGST Amount</td><td>34,413.00</td></tr>
-              <tr><td colspan="2">Net Amount</td><td>1,733.00</td></tr>
-              <tr><td colspan="2">Round Amount / Telesion Under MCM</td><td>1,733.00</td></tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section class="grand-table">
-          <table>
-            <thead><tr><th>No.</th><th>SAC</th><th>Taxing</th><th>Details of Support / Government / Advance</th><th>Total</th></tr></thead>
-            <tbody>
-              <tr><td>1.</td><td></td><td>Parking</td><td></td><td></td></tr>
-              <tr><td>2.</td><td></td><td>Fuel Charges</td><td></td><td></td></tr>
-              <tr><td>3.</td><td></td><td>Other Charges</td><td></td><td></td></tr>
-              <tr class="grand-total"><td colspan="4">Out of Pocket Expenses not chargeable above &nbsp;&nbsp; Total Expenses</td><td>34,678.00</td></tr>
-              <tr class="grand-total dark"><td colspan="4">GRAND TOTAL</td><td>34,678.00</td></tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section class="bank-grid">
-          <div class="amount-words"><b>PAY: ARNP/M22SH1</b></div>
-          <div class="bank-details">
-            <b>Bank Details</b>
-            <div>Bank Name</div>
-            <div>Account No:</div>
-            <div>IFSC Code:</div>
-          </div>
-          <div class="bank-meta">
-            <b>CURRENT ACCOUNT NO</b>
-          </div>
-        </section>
-
-        <footer class="invoice-footer">
-          <div>Travel Tolis and Travels</div>
-          <b>TAJ TOURS AND TRAVELS</b>
-          <button type="button" class="no-print">SUBJECT TO BHOPAL JURISDICTION</button>
-          <span>Proprietor</span>
-        </footer>
-      </article>
+      <section class="invoice-download" id="download-invoice">
+        <div>
+          <span class="home-eyebrow dark">AFTER APPROVAL</span>
+          <h2>Download your invoice</h2>
+          <p>Once the travel team approves your request, use your booking reference and phone number to download your tax invoice.</p>
+        </div>
+        <form id="invoice-download-form">
+          <label>Booking reference<input name="bookingCode" autocomplete="off" placeholder="TJ-2026-XXXXXXXXXXXXXXXX" required maxlength="50"></label>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="Phone used for your booking" required maxlength="30"></label>
+          <button type="submit">Check approval &amp; download</button>
+          <p id="invoice-download-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
     </main>
+
+    <footer class="home-footer">
+      <a class="home-brand" href="/"><span class="home-brand-mark">T</span><span>TAJ <small>TOURS &amp; TRAVELS</small></span></a>
+      <span>Go somewhere that stays with you.</span>
+      <button id="admin-toggle" type="button">Travel team sign in</button>
+      <small>© <span id="year"></span> Taj Tours &amp; Travels</small>
+    </footer>
+
+    <section class="admin-panel" id="admin-panel" hidden>
+      <div class="admin-heading"><div><span class="home-eyebrow dark">PRIVATE WORKSPACE</span><h2>Travel team</h2></div><button id="admin-close" type="button" aria-label="Close admin panel">×</button></div>
+      <form class="admin-login" id="admin-login">
+        <label>Admin access token<input type="password" id="admin-token" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <p id="admin-message" role="status" aria-live="polite"></p>
+      </form>
+      <div id="admin-bookings"></div>
+    </section>
   </body>
 </html>

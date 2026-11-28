@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const express = require("express");
 const mongoose = require("mongoose");
-const { archiveInvoice } = require("./billing");
+const { archiveInvoice, createInvoiceBuffer } = require("./billing");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -144,7 +144,7 @@ app.post("/api/bookings", async (req, res, next) => {
   const { booking, errors } = validateBooking(req.body || {});
   if (errors.length) return res.status(400).json({ error: errors.join(" ") });
   try {
-    const bookingCode = `TJ-${new Date().getFullYear()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const bookingCode = `TJ-${new Date().getFullYear()}-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
     const savedBooking = await Booking.create({ ...booking, bookingCode });
     return res.status(201).json({
       message: "Your trip request is on its way.",
@@ -167,6 +167,34 @@ app.get("/api/admin/bookings", requireAdmin, async (req, res, next) => {
   }
 });
 
+app.post("/api/invoices/download", async (req, res, next) => {
+  const bookingCode = cleanText(req.body?.bookingCode, 50).toUpperCase();
+  const phone = cleanText(req.body?.phone, 30);
+  try {
+    const booking = await Booking.findOne({
+      bookingCode,
+      phone,
+      invoice: { $exists: true },
+    });
+    if (!booking) {
+      return res.status(404).json({
+        error: "No approved invoice is available for those booking details yet.",
+      });
+    }
+
+    const invoiceBuffer = await createInvoiceBuffer(booking, booking.invoice);
+    res.set({
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${booking.invoice.invoiceNo}.xlsx"`,
+      "Content-Length": invoiceBuffer.length,
+    });
+    return res.send(invoiceBuffer);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -183,7 +211,6 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
     }
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
-    await Booking.deleteOne({ _id: booking._id });
     res.set({
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.xlsx"`,
