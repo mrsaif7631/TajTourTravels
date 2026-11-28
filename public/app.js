@@ -58,7 +58,7 @@ invoiceDownloadForm.addEventListener("submit", async (event) => {
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${credentials.bookingCode}.xlsx`;
+    link.download = `${credentials.bookingCode}.pdf`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     invoiceDownloadMessage.textContent = "Your approved invoice is downloading.";
@@ -127,7 +127,7 @@ function renderBooking(booking) {
 
   const submit = document.createElement("button");
   submit.type = "submit";
-  submit.textContent = booking.invoice ? "Download approved invoice copy" : "Approve & generate invoice";
+  submit.textContent = booking.invoice ? "Download approved PDF invoice" : "Approve & generate PDF invoice";
   form.append(submit);
   const status = addText(form, "p", "");
   form.addEventListener("submit", async (event) => {
@@ -151,7 +151,7 @@ function renderBooking(booking) {
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${booking.bookingCode}.xlsx`;
+      link.download = `${booking.bookingCode}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
       await loadBookings();

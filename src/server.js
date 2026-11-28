@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const express = require("express");
 const mongoose = require("mongoose");
-const { archiveInvoice, createInvoiceBuffer } = require("./billing");
+const { archiveInvoice } = require("./billing");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -182,12 +182,18 @@ app.post("/api/invoices/download", async (req, res, next) => {
       });
     }
 
-    const invoiceBuffer = await createInvoiceBuffer(booking, booking.invoice);
+    const invoiceBuffer = await archiveInvoice(booking, booking.invoice, backupDir);
     res.set({
       "Cache-Control": "private, no-store",
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${booking.invoice.invoiceNo}.xlsx"`,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${booking.invoice.invoiceNo}.pdf"`,
       "Content-Length": invoiceBuffer.length,
+    });
+    const bookingId = booking._id;
+    res.once("finish", () => {
+      Booking.deleteOne({ _id: bookingId }).catch((error) => {
+        console.error("Failed to delete booking after invoice download:", error);
+      });
     });
     return res.send(invoiceBuffer);
   } catch (error) {
@@ -212,8 +218,8 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.xlsx"`,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.pdf"`,
       "Content-Length": invoiceBuffer.length,
     });
     return res.send(invoiceBuffer);

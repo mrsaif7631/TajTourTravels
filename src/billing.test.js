@@ -26,7 +26,7 @@ const invoice = {
   advanceAmount: 10000,
 };
 
-test("archives an invoice workbook and one repeat-safe backup row", async (t) => {
+test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   const backupDir = await fs.mkdtemp(path.join(os.tmpdir(), "taj-travel-test-"));
   t.after(() => fs.rm(backupDir, { recursive: true, force: true }));
 
@@ -34,15 +34,12 @@ test("archives an invoice workbook and one repeat-safe backup row", async (t) =>
     archiveInvoice(booking, invoice, backupDir),
     archiveInvoice(booking, invoice, backupDir),
   ]);
-  const invoiceWorkbook = new ExcelJS.Workbook();
-  await invoiceWorkbook.xlsx.load(invoiceBuffer);
-  const invoiceSheet = invoiceWorkbook.getWorksheet("Travel Invoice");
-  assert.ok(invoiceSheet);
-  const invoiceValues = invoiceSheet.getSheetValues().flat();
-  assert.ok(invoiceValues.includes(booking.bookingCode));
-  assert.ok(invoiceValues.includes(`Name: ${booking.fullName}`));
-  assert.ok(invoiceValues.includes("2.5%"));
-  assert.ok(invoiceValues.includes("₹32,500.00"));
+  const invoiceText = invoiceBuffer.toString("latin1");
+  assert.equal(invoiceText.slice(0, 5), "%PDF-");
+  assert.ok(invoiceBuffer.length > 1000);
+  assert.ok(invoiceText.includes("/Count 1"));
+  assert.ok(invoiceText.includes(booking.bookingCode));
+  assert.ok(invoiceText.includes(booking.fullName));
 
   const backupWorkbook = new ExcelJS.Workbook();
   await backupWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
@@ -51,5 +48,5 @@ test("archives an invoice workbook and one repeat-safe backup row", async (t) =>
   assert.equal(backupSheet.getCell("A2").value, booking.bookingCode);
   assert.equal(backupSheet.getCell("L2").value, invoice.totalAmount);
   assert.equal(backupSheet.getCell("N2").value, invoice.totalAmount - invoice.advanceAmount);
-  await fs.access(path.join(backupDir, `${invoice.invoiceNo}.xlsx`));
+  await fs.access(path.join(backupDir, `${invoice.invoiceNo}.pdf`));
 });

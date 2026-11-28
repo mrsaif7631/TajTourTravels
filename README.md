@@ -1,6 +1,6 @@
 # Taj Tour & Travels
 
-A Node.js tour-booking website with MongoDB booking requests, an admin workspace, and Excel invoices/backups.
+A Node.js tour-booking website with MongoDB booking requests, an admin workspace, and downloadable PDF invoices.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ A Node.js tour-booking website with MongoDB booking requests, an admin workspace
 
 4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Use **Travel team sign in** at the bottom of the site to review them and issue invoices.
 
-When an invoice is issued, the app writes an individual invoice workbook and appends the booking and payment details to `tour-bookings-backup.xlsx`. It only removes the MongoDB booking after both Excel files are saved successfully. If archiving fails, the booking remains available for retry.
+When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. The booking stays in MongoDB until the customer downloads the approved PDF using their booking reference and phone number. After the download response completes and both backups are confirmed, the booking is removed from MongoDB.
 
 ## Deploy to Render
 
@@ -30,4 +30,4 @@ The admin token is sent over HTTPS as a bearer token and held only in the curren
 
 ## Invoice template
 
-Invoices are generated as `.xlsx` workbooks with the booking reference, traveler, route, dates, total, advance, and balance. The workbook attachment mentioned in the original request was not present in the available project files, so the current invoice uses a clean Taj Tour & Travels layout rather than an exact copy. Add the reference workbook if the invoice needs to match it precisely.
+Customer invoices are generated as professional, one-page `.pdf` documents containing the booking reference, traveler, route, dates, total, advance, and balance. Excel is only used for the internal invoice ledger, not the downloadable customer invoice.
