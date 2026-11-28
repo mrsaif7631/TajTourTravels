@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const ExcelJS = require("exceljs");
-const { archiveInvoice } = require("./billing");
+const { archiveInvoice, invoiceFilename } = require("./billing");
 
 const booking = {
   bookingCode: "TJ-2026-ABC123",
@@ -22,6 +22,7 @@ const booking = {
 const invoice = {
   invoiceNo: booking.bookingCode,
   invoiceDate: "2026-11-24",
+  generatedAt: "2026-11-28T04:47:00.000Z",
   totalAmount: 42500,
   advanceAmount: 10000,
   distanceKm: 850,
@@ -47,6 +48,8 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.ok(invoiceText.includes(Buffer.from("850 km").toString("hex")));
   assert.ok(invoiceText.includes(Buffer.from("INR 40.00 / km").toString("hex")));
   assert.ok(invoiceText.includes(Buffer.from("INR 8,500.00").toString("hex")));
+  const filename = "TJ-2026-ABC123_2026-11-28 10;17.pdf";
+  assert.equal(invoiceFilename(invoice), filename);
 
   const backupWorkbook = new ExcelJS.Workbook();
   await backupWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
@@ -63,7 +66,7 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.equal(backupSheet.getCell(2, tollColumn).value, invoice.tollCharges);
   const fareColumn = backupSheet.getRow(1).values.indexOf("Distance fare (INR)");
   assert.equal(backupSheet.getCell(2, fareColumn).value, invoice.distanceFare);
-  await fs.access(path.join(backupDir, `${invoice.invoiceNo}.pdf`));
+  await fs.access(path.join(backupDir, filename));
 });
 
 test("adds road distance to an existing invoice ledger without that column", async (t) => {

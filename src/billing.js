@@ -29,6 +29,24 @@ function displayDate(value) {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : value;
 }
 
+function invoiceFilename(invoice) {
+  const generatedAt = new Date(invoice.generatedAt);
+  if (!invoice.generatedAt || !Number.isFinite(generatedAt.valueOf())) {
+    throw new Error("A valid invoice generation timestamp is required to name the PDF.");
+  }
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(generatedAt);
+  const timestamp = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${invoice.invoiceNo}_${timestamp.year}-${timestamp.month}-${timestamp.day} ${timestamp.hour};${timestamp.minute}.pdf`;
+}
+
 function amountInWords(amount) {
   const ones = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
   const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
@@ -551,7 +569,7 @@ function appendBackupRow(booking, invoice, backupDir) {
 
 async function archiveInvoice(booking, invoice, backupDir) {
   const invoiceBuffer = await createInvoiceBuffer(booking, invoice);
-  const invoicePath = path.join(backupDir, `${invoice.invoiceNo}.pdf`);
+  const invoicePath = path.join(backupDir, invoiceFilename(invoice));
   const write = invoiceWriteQueue.then(
     () => writeAtomically(invoicePath, invoiceBuffer),
     () => writeAtomically(invoicePath, invoiceBuffer),
@@ -562,4 +580,4 @@ async function archiveInvoice(booking, invoice, backupDir) {
   return invoiceBuffer;
 }
 
-module.exports = { archiveInvoice, createInvoiceBuffer };
+module.exports = { archiveInvoice, createInvoiceBuffer, invoiceFilename };

@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const express = require("express");
 const mongoose = require("mongoose");
-const { archiveInvoice } = require("./billing");
+const { archiveInvoice, invoiceFilename } = require("./billing");
 const { calculateRoadDistance } = require("./distance");
 const { calculateInvoicePricing } = require("./invoice-pricing");
 
@@ -19,6 +19,7 @@ const invoiceSchema = new mongoose.Schema(
     invoiceDate: { type: String, required: true },
     totalAmount: { type: Number, required: true },
     advanceAmount: { type: Number, required: true },
+    generatedAt: { type: Date },
     distanceKm: { type: Number, required: true, min: 0, max: 20000 },
     distanceFare: { type: Number, min: 0 },
     ratePerKm: { type: Number, min: 0 },
@@ -116,6 +117,7 @@ function validateInvoice(input, distanceKm) {
     invoice: {
       invoiceNo: "",
       invoiceDate: new Date().toISOString().slice(0, 10),
+      generatedAt: new Date(),
       ...invoice,
     },
     errors,
@@ -125,6 +127,15 @@ function validateInvoice(input, distanceKm) {
 async function ensureInvoiceDistance(booking, invoice) {
   if (!Number.isFinite(invoice.distanceKm) || invoice.distanceKm < 0) {
     invoice.distanceKm = await calculateRoadDistance(booking.origin, booking.destination);
+    if (!booking.invoice) booking.invoice = invoice;
+    await booking.save();
+  }
+  return booking.invoice || invoice;
+}
+
+async function ensureInvoiceGeneratedAt(booking, invoice) {
+  if (!invoice.generatedAt) {
+    invoice.generatedAt = new Date();
     if (!booking.invoice) booking.invoice = invoice;
     await booking.save();
   }
@@ -200,12 +211,13 @@ app.post("/api/invoices/download", async (req, res, next) => {
       console.error("Road distance calculation failed:", error.message);
       return res.status(502).json({ error: error.message });
     }
+    invoice = await ensureInvoiceGeneratedAt(booking, invoice);
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
       "Cache-Control": "private, no-store",
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.pdf"`,
+      "Content-Disposition": `attachment; filename="${invoiceFilename(invoice)}"`,
       "Content-Length": invoiceBuffer.length,
     });
     const bookingId = booking._id;
@@ -268,11 +280,12 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
       console.error("Road distance calculation failed:", error.message);
       return res.status(502).json({ error: error.message });
     }
+    invoice = await ensureInvoiceGeneratedAt(booking, invoice);
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.pdf"`,
+      "Content-Disposition": `attachment; filename="${invoiceFilename(invoice)}"`,
       "Content-Length": invoiceBuffer.length,
     });
     return res.send(invoiceBuffer);

@@ -15,7 +15,7 @@ A Node.js tour-booking website with MongoDB booking requests, an admin workspace
 
 4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Use **Travel team sign in** at the bottom of the site to review them and issue invoices.
 
-When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. The booking stays in MongoDB until the customer downloads the approved PDF using their booking reference and phone number. After the download response completes and both backups are confirmed, the booking is removed from MongoDB.
+When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. PDF filenames use the format `TJ-<booking-reference>_yyyy-mm-dd hh;mm.pdf`, with the saved generation time in India Standard Time. The booking stays in MongoDB until the customer downloads the approved PDF using their booking reference and phone number. After the download response completes and both backups are confirmed, the booking is removed from MongoDB.
 
 ## Deploy to Render
 
