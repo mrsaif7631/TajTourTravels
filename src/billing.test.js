@@ -24,6 +24,7 @@ const invoice = {
   invoiceDate: "2026-11-24",
   totalAmount: 42500,
   advanceAmount: 10000,
+  distanceKm: 850,
 };
 
 test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
@@ -40,6 +41,7 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.ok(invoiceText.includes("/Count 1"));
   assert.ok(invoiceText.includes(booking.bookingCode));
   assert.ok(invoiceText.includes(booking.fullName));
+  assert.ok(invoiceText.includes("850"));
 
   const backupWorkbook = new ExcelJS.Workbook();
   await backupWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
@@ -48,5 +50,60 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.equal(backupSheet.getCell("A2").value, booking.bookingCode);
   assert.equal(backupSheet.getCell("L2").value, invoice.totalAmount);
   assert.equal(backupSheet.getCell("N2").value, invoice.totalAmount - invoice.advanceAmount);
+  const distanceColumn = backupSheet.getRow(1).values.indexOf("Distance (KM)");
+  assert.equal(backupSheet.getCell(2, distanceColumn).value, invoice.distanceKm);
   await fs.access(path.join(backupDir, `${invoice.invoiceNo}.pdf`));
+});
+
+test("adds road distance to an existing invoice ledger without that column", async (t) => {
+  const backupDir = await fs.mkdtemp(path.join(os.tmpdir(), "taj-travel-legacy-test-"));
+  t.after(() => fs.rm(backupDir, { recursive: true, force: true }));
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Invoices");
+  sheet.addRow([
+    "Booking reference",
+    "Invoice date",
+    "Customer",
+    "Phone",
+    "Email",
+    "From",
+    "Destination",
+    "Departure",
+    "Return",
+    "Travelers",
+    "Package",
+    "Total (INR)",
+    "Advance (INR)",
+    "Balance (INR)",
+    "Request notes",
+  ]);
+  sheet.addRow([
+    booking.bookingCode,
+    invoice.invoiceDate,
+    booking.fullName,
+    booking.phone,
+    booking.email,
+    booking.origin,
+    booking.destination,
+    booking.departureDate,
+    booking.returnDate,
+    booking.travelers,
+    booking.packageType,
+    invoice.totalAmount,
+    invoice.advanceAmount,
+    invoice.totalAmount - invoice.advanceAmount,
+    booking.notes,
+  ]);
+  await workbook.xlsx.writeFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
+
+  await archiveInvoice(booking, invoice, backupDir);
+
+  const updatedWorkbook = new ExcelJS.Workbook();
+  await updatedWorkbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
+  const updatedSheet = updatedWorkbook.getWorksheet("Invoices");
+  const distanceColumn = updatedSheet.getRow(1).values.indexOf("Distance (KM)");
+  assert.ok(distanceColumn > 0);
+  assert.equal(updatedSheet.getCell(2, distanceColumn).value, invoice.distanceKm);
+  assert.equal(updatedSheet.rowCount, 2);
 });

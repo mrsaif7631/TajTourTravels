@@ -71,19 +71,20 @@
           <a href="/invoice.html" class="sample-invoice-link">View the sample tax invoice ↗</a>
         </div>
         <form class="booking-form" id="booking-form">
-          <div class="booking-form-heading"><strong>LET’S GET TO KNOW YOUR PLANS</strong><span>✳</span></div>
+          <div class="booking-form-heading"><strong>YOUR JOURNEY DETAILS</strong><span>✳</span></div>
+          <p class="journey-invoice-note">We’ll use these trip details on your approved invoice and calculate road kilometers from the cities you enter.</p>
           <div class="booking-form-row">
             <label>Your name<input name="fullName" autocomplete="name" placeholder="How should we address you?" required maxlength="100"></label>
             <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 00000 00000" required maxlength="30"></label>
           </div>
           <label>Email address <span class="field-optional">(optional)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="150"></label>
           <div class="booking-form-row">
-            <label>Starting from<input name="origin" placeholder="Your city" required maxlength="100"></label>
-            <label>Where to?<input name="destination" placeholder="A place on your mind" required maxlength="100"></label>
+            <label>Journey from<input name="origin" placeholder="City and state, e.g. Bhopal, Madhya Pradesh" required maxlength="100"></label>
+            <label>Journey to<input name="destination" placeholder="City and state, e.g. Jaipur, Rajasthan" required maxlength="100"></label>
           </div>
           <div class="booking-form-row three">
-            <label>Departure<input name="departureDate" type="date" required></label>
-            <label>Return <span class="field-optional">(optional)</span><input name="returnDate" type="date"></label>
+            <label>Journey starts<input name="departureDate" type="date" required></label>
+            <label>Journey ends <span class="field-optional">(optional)</span><input name="returnDate" type="date"></label>
             <label>Travelers<select name="travelers" required>
               <option value="1">1 traveler</option><option value="2" selected>2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option><option value="9">9 travelers</option><option value="10">10 travelers</option>
             </select></label>

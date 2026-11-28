@@ -5,6 +5,7 @@ const path = require("node:path");
 const express = require("express");
 const mongoose = require("mongoose");
 const { archiveInvoice } = require("./billing");
+const { calculateRoadDistance } = require("./distance");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -17,6 +18,7 @@ const invoiceSchema = new mongoose.Schema(
     invoiceDate: { type: String, required: true },
     totalAmount: { type: Number, required: true },
     advanceAmount: { type: Number, required: true },
+    distanceKm: { type: Number, required: true, min: 0, max: 20000 },
   },
   { _id: false },
 );
@@ -120,6 +122,15 @@ function validateInvoice(input) {
   };
 }
 
+async function ensureInvoiceDistance(booking, invoice) {
+  if (!Number.isFinite(invoice.distanceKm) || invoice.distanceKm < 0) {
+    invoice.distanceKm = await calculateRoadDistance(booking.origin, booking.destination);
+    if (!booking.invoice) booking.invoice = invoice;
+    await booking.save();
+  }
+  return booking.invoice || invoice;
+}
+
 function requireAdmin(req, res, next) {
   const expected = process.env.ADMIN_TOKEN || "";
   const provided = req.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
@@ -182,11 +193,19 @@ app.post("/api/invoices/download", async (req, res, next) => {
       });
     }
 
-    const invoiceBuffer = await archiveInvoice(booking, booking.invoice, backupDir);
+    let invoice;
+    try {
+      invoice = await ensureInvoiceDistance(booking, booking.invoice);
+    } catch (error) {
+      console.error("Road distance calculation failed:", error.message);
+      return res.status(502).json({ error: error.message });
+    }
+
+    const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
       "Cache-Control": "private, no-store",
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${booking.invoice.invoiceNo}.pdf"`,
+      "Content-Disposition": `attachment; filename="${invoice.invoiceNo}.pdf"`,
       "Content-Length": invoiceBuffer.length,
     });
     const bookingId = booking._id;
@@ -211,9 +230,14 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
       const { invoice: requestedInvoice, errors } = validateInvoice(req.body || {});
       if (errors.length) return res.status(400).json({ error: errors.join(" ") });
       requestedInvoice.invoiceNo = booking.bookingCode;
-      booking.invoice = requestedInvoice;
-      await booking.save();
-      invoice = booking.invoice;
+      invoice = requestedInvoice;
+    }
+
+    try {
+      invoice = await ensureInvoiceDistance(booking, invoice);
+    } catch (error) {
+      console.error("Road distance calculation failed:", error.message);
+      return res.status(502).json({ error: error.message });
     }
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);

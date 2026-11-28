@@ -101,6 +101,11 @@ function renderBooking(booking) {
   addText(card, "p", `${booking.origin} → ${booking.destination} · ${booking.departureDate}${booking.returnDate ? ` to ${booking.returnDate}` : ""}`);
   addText(card, "p", `${booking.phone}${booking.email ? ` · ${booking.email}` : ""} · ${booking.travelers} traveler(s)`);
   addText(card, "p", `Trip style: ${booking.packageType}${booking.notes ? ` · ${booking.notes}` : ""}`);
+  if (booking.invoice && Number.isFinite(booking.invoice.distanceKm)) {
+    addText(card, "p", `Road distance on invoice: ${booking.invoice.distanceKm.toLocaleString("en-IN")} km (OpenStreetMap estimate).`);
+  } else {
+    addText(card, "p", "Road distance will be calculated automatically from the journey cities.");
+  }
 
   const form = document.createElement("form");
   form.className = "invoice-form";
@@ -127,7 +132,9 @@ function renderBooking(booking) {
 
   const submit = document.createElement("button");
   submit.type = "submit";
-  submit.textContent = booking.invoice ? "Download approved PDF invoice" : "Approve & generate PDF invoice";
+  submit.textContent = booking.invoice
+    ? "Download approved PDF invoice"
+    : "Approve & generate PDF (auto road distance)";
   form.append(submit);
   const status = addText(form, "p", "");
   form.addEventListener("submit", async (event) => {

@@ -4,146 +4,133 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f3f7f5">
-    <title>Tax Invoice - Taj Tours and Travels</title>
+    <title>Sample Tax Invoice - Taj Tours and Travels</title>
     <link rel="stylesheet" href="/styles.css">
     <script src="/invoice.js" defer></script>
   </head>
-  <body>
+  <body class="invoice-page-body">
     <header class="app-bar no-print">
-      <div class="app-title">
-        <span class="app-mark">TT</span>
-        <div>
-          <strong>Invoice</strong>
-          <small>BUDGET ID: 45517</small>
-        </div>
-      </div>
-      <button type="button" id="print-invoice">Print invoice</button>
+      <a class="invoice-app-title" href="/" aria-label="Taj Tours and Travels home">
+        <span class="app-mark">T</span>
+        <span><strong>TAJ TOURS &amp; TRAVELS</strong><small>Sample invoice</small></span>
+      </a>
+      <button type="button" id="print-invoice">Print sample</button>
     </header>
 
     <main class="invoice-page">
       <article class="invoice" id="invoice">
-        <div class="top-rule">
-          <span>BUDGET ID 45517</span>
-          <div class="top-meta">
-            <span>Document Type</span>
-            <strong>TAX INVOICE</strong>
+        <header class="invoice-heading">
+          <div class="invoice-brand">
+            <span class="invoice-brand-mark">T</span>
+            <div><strong>TAJ TOURS AND TRAVELS</strong><small>PERSONALISED INDIA JOURNEYS</small></div>
           </div>
-        </div>
-
-        <section class="company-name">TAJ TOURS AND TRAVELS</section>
-
-        <section class="invoice-details">
-          <div class="left-detail">
-            <div class="detail-title">Details of Service Provider</div>
-            <div class="provider-grid">
-              <span><b>Name</b></span><strong>TAJ TOURS AND TRAVELS</strong>
-              <span><b>Add:</b></span><strong>Shop No. 1 – Plot No. 84 Lala Lajpat Rai Colony, Biloli<br>Goverise alroad</strong>
-              <span><b>State:</b></span><strong>23-MP-Madhya Pradesh</strong>
-              <span><b>Address</b></span><strong>INDORE</strong>
-            </div>
+          <div class="invoice-title">
+            <span class="sample-badge">SAMPLE</span>
+            <h1>TAX INVOICE</h1>
+            <span>Original for recipient</span>
           </div>
-          <div class="right-detail">
-            <div class="detail-row"><span>Document No:</span><strong>NO 02/11/2026</strong></div>
-            <div class="detail-row"><span>Document Date:</span><strong>02/11/2026</strong></div>
-            <div class="detail-row"><span>Code:</span><strong>23</strong></div>
+        </header>
+
+        <section class="invoice-meta-grid">
+          <div class="invoice-panel">
+            <h2>Service provider</h2>
+            <strong>TAJ TOURS AND TRAVELS</strong>
+            <p>Shop No. 1, Plot No. 84, Lala Lajpat Rai Colony, Bhopal, Madhya Pradesh</p>
+            <p><b>GSTIN</b> 23ARKPM2258H1ZS <span class="meta-divider">|</span> <b>PAN</b> ARKPM2258H</p>
+            <p><b>State</b> Madhya Pradesh <span class="meta-divider">|</span> <b>Code</b> 23</p>
+          </div>
+          <div class="invoice-panel invoice-document-details">
+            <h2>Invoice details</h2>
+            <div><span>Invoice number</span><strong>TJ-2026-ABC123</strong></div>
+            <div><span>Invoice date</span><strong>24 Nov 2026</strong></div>
+            <div><span>Booking reference</span><strong>TJ-2026-ABC123</strong></div>
+            <div><span>Place of supply</span><strong>Jaipur, Rajasthan</strong></div>
           </div>
         </section>
 
-        <section class="party-grid">
-          <div class="party-left">
-            <div class="detail-title">Details of Service Receiver</div>
-            <div class="receiver-grid">
-              <span><b>Name</b></span><strong>MR.JISHNU KRISHNAN (HUNY HIGHAPLL)</strong>
-              <span><b>GSTIN:</b></span><strong>23AABN2663X2Z1</strong>
-              <span><b>State:</b></span><strong>Madhya Pradesh &nbsp;&nbsp; Code: 23</strong>
-            </div>
+        <section class="invoice-meta-grid receiver-grid">
+          <div class="invoice-panel">
+            <h2>Bill to</h2>
+            <strong>Asha Traveler</strong>
+            <p><b>Phone</b> +91 98765 43210 <span class="meta-divider">|</span> <b>Email</b> asha@example.com</p>
           </div>
-          <div class="party-right">
-            <div class="detail-row"><span>Place of Supply:</span><strong>MP</strong></div>
-            <div class="detail-row"><span>State:</span><strong>23</strong></div>
-            <div class="detail-row"><strong>New Delhi Telesion Ltd.</strong></div>
+          <div class="invoice-panel">
+            <h2>Journey details</h2>
+            <div><span>Journey from</span><strong>Jabalpur</strong></div>
+            <div><span>Journey to</span><strong>Jaipur</strong></div>
+            <div><span>Trip dates</span><strong>10 Dec – 15 Dec 2026</strong></div>
+            <div><span>Travelers / style</span><strong>2 / Royal &amp; heritage</strong></div>
+            <div><span>Road distance</span><strong>850 km (sample)</strong></div>
           </div>
         </section>
 
-        <section class="items-table">
-          <table>
+        <section class="invoice-section">
+          <h2>Service details</h2>
+          <table class="invoice-items">
             <thead>
-              <tr>
-                <th>S.No.</th>
-                <th>Description of Services - SAC</th>
-                <th>KM/Hight-JHJ</th>
-                <th>Rate</th>
-                <th>Per</th>
-                <th>Amount</th>
-                <th>Amount</th>
-              </tr>
+              <tr><th>Description of service</th><th>SAC</th><th>Road KM</th><th class="amount">Amount (INR)</th></tr>
             </thead>
             <tbody>
               <tr>
-                <td>1.</td><td>Start Charge<br><small>1.40 km</small></td><td>1771</td><td>1806</td><td>KM</td><td>31,878.00</td><td>31,878.00</td>
+                <td><strong>Rental cab service</strong><small>Royal &amp; heritage journey · Jabalpur to Jaipur · 10–15 Dec 2026</small></td>
+                <td>9966</td><td>850 km</td><td class="amount">42,500.00</td>
               </tr>
-              <tr>
-                <td>2.</td><td>Service Charge - 1.40</td><td></td><td>0.01</td><td>Night</td><td>1.00</td><td>1.00</td>
-              </tr>
-              <tr>
-                <td>3.</td><td>Hotel Charges</td><td></td><td>36</td><td>Hour</td><td>1,236.00</td><td>1,236.00</td>
-              </tr>
-              <tr class="subtotal-row"><td colspan="5">Sub Total</td><td>34,678.00</td><td>34,678.00</td></tr>
+              <tr class="invoice-subtotal"><td colspan="3">Service subtotal</td><td class="amount">42,500.00</td></tr>
             </tbody>
           </table>
         </section>
 
-        <section class="summary-grid">
-          <div class="reverse-left">
-            <b>GST Payable by the Service receiver under RCM</b>
-            <div>Reverse Charge Mechanism</div>
+        <section class="invoice-payment">
+          <div class="rcm-note">
+            <span class="rcm-icon">i</span>
+            <div><strong>GST payable by the service receiver under RCM</strong><p>Reverse Charge Mechanism applies. GST is shown separately and is payable by the service receiver.</p></div>
           </div>
-          <table class="tax-table">
-            <thead><tr><th>GST</th><th>CGST</th><th>SGST</th></tr></thead>
+          <table class="invoice-totals">
             <tbody>
-              <tr><td>CGST Tax</td><td>6%</td><td>866.00</td></tr>
-              <tr><td>SGST Tax</td><td>6%</td><td>866.00</td></tr>
-              <tr><td>IGST Tax</td><td>—</td><td>—</td></tr>
-              <tr><td colspan="2">Other Allowance</td><td>1,733.00</td></tr>
-              <tr><td colspan="2">Total CGST/SGST Amount</td><td>34,413.00</td></tr>
-              <tr><td colspan="2">Net Amount</td><td>1,733.00</td></tr>
-              <tr><td colspan="2">Round Amount / Telesion Under MCM</td><td>1,733.00</td></tr>
+              <tr><td>CGST (2.5%)</td><td class="amount">1,062.50</td></tr>
+              <tr><td>SGST (2.5%)</td><td class="amount">1,062.50</td></tr>
+              <tr><td>Total including GST</td><td class="amount">44,625.00</td></tr>
+              <tr><td>Less: GST payable by receiver (RCM)</td><td class="amount">−2,125.00</td></tr>
+              <tr class="total-tax"><td>Total GST under RCM</td><td class="amount">2,125.00</td></tr>
+              <tr class="payable"><td>Net payable to provider</td><td class="amount">42,500.00</td></tr>
+              <tr><td>Advance received</td><td class="amount">10,000.00</td></tr>
+              <tr class="balance"><td>Balance due</td><td class="amount">32,500.00</td></tr>
             </tbody>
           </table>
         </section>
 
-        <section class="grand-table">
-          <table>
-            <thead><tr><th>No.</th><th>SAC</th><th>Taxing</th><th>Details of Support / Government / Advance</th><th>Total</th></tr></thead>
+        <section class="invoice-expenses">
+          <h2>Reimbursable expenses</h2>
+          <table class="invoice-items">
+            <thead><tr><th>Expense</th><th>Date</th><th>Details</th><th class="amount">Amount (INR)</th></tr></thead>
             <tbody>
-              <tr><td>1.</td><td></td><td>Parking</td><td></td><td></td></tr>
-              <tr><td>2.</td><td></td><td>Fuel Charges</td><td></td><td></td></tr>
-              <tr><td>3.</td><td></td><td>Other Charges</td><td></td><td></td></tr>
-              <tr class="grand-total"><td colspan="4">Out of Pocket Expenses not chargeable above &nbsp;&nbsp; Total Expenses</td><td>34,678.00</td></tr>
-              <tr class="grand-total dark"><td colspan="4">GRAND TOTAL</td><td>34,678.00</td></tr>
+              <tr><td>Parking</td><td>—</td><td>Not claimed</td><td class="amount">0.00</td></tr>
+              <tr><td>Toll charges</td><td>—</td><td>Not claimed</td><td class="amount">0.00</td></tr>
+              <tr class="invoice-subtotal"><td colspan="3">Total additional expenses</td><td class="amount">0.00</td></tr>
             </tbody>
           </table>
         </section>
 
-        <section class="bank-grid">
-          <div class="amount-words"><b>PAY: ARNP/M22SH1</b></div>
-          <div class="bank-details">
-            <b>Bank Details</b>
-            <div>Bank Name</div>
-            <div>Account No:</div>
-            <div>IFSC Code:</div>
-          </div>
-          <div class="bank-meta">
-            <b>CURRENT ACCOUNT NO</b>
-          </div>
+        <section class="invoice-amount-words">
+          <span>Amount chargeable in words</span>
+          <strong>Indian Rupees Forty-Two Thousand Five Hundred Only</strong>
         </section>
 
-        <footer class="invoice-footer">
-          <div>Travel Tolis and Travels</div>
-          <b>TAJ TOURS AND TRAVELS</b>
-          <button type="button" class="no-print">SUBJECT TO BHOPAL JURISDICTION</button>
-          <span>Proprietor</span>
-        </footer>
+        <section class="invoice-footer-grid">
+          <div class="invoice-panel">
+            <h2>Declaration</h2>
+            <p>We declare that the details above describe the services for this booking and that the invoice particulars are correct.</p>
+            <strong>Subject to Bhopal jurisdiction</strong>
+          </div>
+          <div class="invoice-panel invoice-bank">
+            <h2>Bank details</h2>
+            <div><span>Bank name</span><strong>Available from the travel team</strong></div>
+            <div><span>Account number</span><strong>Available from the travel team</strong></div>
+            <div><span>Branch / IFSC</span><strong>Available from the travel team</strong></div>
+            <div class="signature">For TAJ TOURS AND TRAVELS<br><small>Authorised signatory</small></div>
+          </div>
+        </section>
+        <footer class="invoice-bottom">Road distance sample calculated using OpenStreetMap data. © OpenStreetMap contributors.<br>Thank you for travelling with Taj Tours and Travels.</footer>
       </article>
     </main>
   </body>

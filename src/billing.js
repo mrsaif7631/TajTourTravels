@@ -134,6 +134,10 @@ function createInvoiceBuffer(booking, invoice) {
         cell(value, x + labelWidth, y, totalWidth - labelWidth, rowHeight, { fill, size: 6.4 });
       }
 
+      const distanceKm = Number.isFinite(Number(invoice.distanceKm))
+        ? Number(invoice.distanceKm).toLocaleString("en-IN", { maximumFractionDigits: 2 })
+        : "—";
+
       doc.rect(0, 0, pageWidth, 6).fill(green);
       doc.rect(margin, 8, width, pageHeight - 16).lineWidth(1.2).strokeColor(green).stroke();
       doc.font("Helvetica-Bold").fontSize(7.5).fillColor(ink)
@@ -184,7 +188,7 @@ function createInvoiceBuffer(booking, invoice) {
 
       const tableY = 231;
       const tableColumns = [25, 196, 62, 53, 47, 72, width - 455];
-      const tableHeadings = ["Sr.", "Description of Services - SAC", "KM/Night/Hr", "Rate", "Per", "Amount", "Amount"];
+      const tableHeadings = ["Sr.", "Description of Services - SAC", "Road KM", "Rate", "Per", "Amount", "Amount"];
       let columnX = margin;
       tableHeadings.forEach((heading, index) => {
         cell(heading, columnX, tableY, tableColumns[index], 20, { fill: headFill, bold: true, align: "center", size: 6.1 });
@@ -196,7 +200,7 @@ function createInvoiceBuffer(booking, invoice) {
       const itemValues = [
         "1",
         `Rental Cab Service - SAC 9966 (${booking.packageType})\n${booking.origin} to ${booking.destination}  |  ${tripDates}`,
-        "—",
+        distanceKm,
         "—",
         "Trip",
         money(invoice.totalAmount),
@@ -285,7 +289,8 @@ function createInvoiceBuffer(booking, invoice) {
       const wordsY = expensesTotalY + 15;
       cell(`Amount Chargeable (in words): ${amountInWords(invoice.totalAmount)}`, margin, wordsY, width, 21, { fill: "#F7F7F7", bold: true, size: 6.3, paddingX: 6 });
 
-      const footerY = wordsY + 21;
+      cell("Road distance calculated using OpenStreetMap data. © OpenStreetMap contributors.", margin, wordsY + 21, width, 10, { size: 5.5, color: muted });
+      const footerY = wordsY + 31;
       const footerLeftWidth = width * 0.58;
       band("DECLARATION", margin, footerY, footerLeftWidth, 16, { size: 6.5 });
       band("BANK DETAILS", margin + footerLeftWidth, footerY, width - footerLeftWidth, 16, { size: 6.5 });
@@ -361,6 +366,7 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       { header: "Advance (INR)", key: "advanceAmount", width: 16 },
       { header: "Balance (INR)", key: "balanceDue", width: 16 },
       { header: "Request notes", key: "notes", width: 40 },
+      { header: "Distance (KM)", key: "distanceKm", width: 16 },
     ];
     styleHeader(sheet.getRow(1));
   }
@@ -369,11 +375,19 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
   if (!sheet) {
     throw new Error(`The backup workbook is missing its Invoices sheet: ${backupPath}`);
   }
-  const alreadyArchived = sheet.getColumn(1).values
-    .slice(2)
-    .some((value) => value === booking.bookingCode);
-  if (!alreadyArchived) {
-    sheet.addRow({
+  let distanceColumnIndex = sheet.getRow(1).values.indexOf("Distance (KM)");
+  if (distanceColumnIndex < 1) {
+    distanceColumnIndex = sheet.columnCount + 1;
+    sheet.getCell(1, distanceColumnIndex).value = "Distance (KM)";
+    sheet.getColumn(distanceColumnIndex).width = 16;
+    styleHeader(sheet.getRow(1));
+  }
+  const archivedRowIndex = sheet.getColumn(1).values.findIndex(
+    (value, index) => index > 1 && value === booking.bookingCode,
+  );
+  let row;
+  if (archivedRowIndex < 0) {
+    row = sheet.addRow({
       bookingCode: booking.bookingCode,
       invoiceDate: invoice.invoiceDate,
       fullName: booking.fullName,
@@ -390,7 +404,10 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       balanceDue: invoice.totalAmount - invoice.advanceAmount,
       notes: booking.notes || "",
     });
+  } else {
+    row = sheet.getRow(archivedRowIndex);
   }
+  row.getCell(distanceColumnIndex).value = invoice.distanceKm;
   await writeAtomically(backupPath, await workbook.xlsx.writeBuffer());
 }
 
