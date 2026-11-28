@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const { archiveInvoice, invoiceFilename } = require("./billing");
 const { calculateRoadDistance } = require("./distance");
 const { calculateInvoicePricing } = require("./invoice-pricing");
+const { INVOICE_RETENTION_MS, invoiceExpiresAt, isInvoiceExpired } = require("./invoice-retention");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -20,6 +21,7 @@ const invoiceSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true },
     advanceAmount: { type: Number, required: true },
     generatedAt: { type: Date },
+    expiresAt: { type: Date },
     distanceKm: { type: Number, required: true, min: 0, max: 20000 },
     distanceFare: { type: Number, min: 0 },
     ratePerKm: { type: Number, min: 0 },
@@ -47,6 +49,9 @@ const bookingSchema = new mongoose.Schema(
 );
 
 const Booking = mongoose.model("Booking", bookingSchema);
+
+const invoiceRetentionMessage =
+  "The download window has expired. Please contact the travel team to get your invoice.";
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -113,11 +118,13 @@ function validateInvoice(input, distanceKm) {
     tollCharges: input.tollCharges || 0,
     advanceAmount: input.advanceAmount || 0,
   });
+  const generatedAt = new Date();
   return {
     invoice: {
       invoiceNo: "",
       invoiceDate: new Date().toISOString().slice(0, 10),
-      generatedAt: new Date(),
+      generatedAt,
+      expiresAt: invoiceExpiresAt(generatedAt),
       ...invoice,
     },
     errors,
@@ -133,9 +140,17 @@ async function ensureInvoiceDistance(booking, invoice) {
   return booking.invoice || invoice;
 }
 
-async function ensureInvoiceGeneratedAt(booking, invoice) {
+async function ensureInvoiceRetention(booking, invoice) {
+  let changed = false;
   if (!invoice.generatedAt) {
     invoice.generatedAt = new Date();
+    changed = true;
+  }
+  if (!invoice.expiresAt) {
+    invoice.expiresAt = invoiceExpiresAt(invoice.generatedAt);
+    changed = true;
+  }
+  if (changed) {
     if (!booking.invoice) booking.invoice = invoice;
     await booking.save();
   }
@@ -200,18 +215,24 @@ app.post("/api/invoices/download", async (req, res, next) => {
     });
     if (!booking) {
       return res.status(404).json({
-        error: "No approved invoice is available for those booking details yet.",
+        error:
+          "No approved invoice is available for those booking details. If the invoice was approved over 1 hour ago, please contact the travel team to get a copy.",
       });
     }
 
-    let invoice;
+    let invoice = await ensureInvoiceRetention(booking, booking.invoice);
+    if (isInvoiceExpired(invoice.expiresAt)) {
+      await Booking.deleteOne({ _id: booking._id });
+      return res.status(410).json({ error: invoiceRetentionMessage });
+    }
+
     try {
       invoice = await ensureInvoiceDistance(booking, booking.invoice);
     } catch (error) {
       console.error("Road distance calculation failed:", error.message);
       return res.status(502).json({ error: error.message });
     }
-    invoice = await ensureInvoiceGeneratedAt(booking, invoice);
+    invoice = await ensureInvoiceRetention(booking, invoice);
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
@@ -280,7 +301,7 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
       console.error("Road distance calculation failed:", error.message);
       return res.status(502).json({ error: error.message });
     }
-    invoice = await ensureInvoiceGeneratedAt(booking, invoice);
+    invoice = await ensureInvoiceRetention(booking, invoice);
 
     const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
     res.set({
@@ -308,6 +329,33 @@ async function start() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI must be configured.");
   if (!process.env.ADMIN_TOKEN) throw new Error("ADMIN_TOKEN must be configured.");
   await mongoose.connect(process.env.MONGODB_URI);
+  const invoiceTimestamp = {
+    $ifNull: [
+      "$invoice.generatedAt",
+      { $ifNull: ["$updatedAt", { $ifNull: ["$createdAt", "$$NOW"] }] },
+    ],
+  };
+  await Booking.collection.updateMany(
+    {
+      invoice: { $exists: true },
+      $or: [
+        { "invoice.expiresAt": { $exists: false } },
+        { "invoice.expiresAt": null },
+      ],
+    },
+    [
+      {
+        $set: {
+          "invoice.generatedAt": invoiceTimestamp,
+          "invoice.expiresAt": { $add: [invoiceTimestamp, INVOICE_RETENTION_MS] },
+        },
+      },
+    ],
+  );
+  await Booking.collection.createIndex(
+    { "invoice.expiresAt": 1 },
+    { expireAfterSeconds: 0, name: "invoice_expiration_ttl" },
+  );
   app.listen(port, "0.0.0.0", () => {
     console.log(`Taj Tour & Travels listening on port ${port}`);
   });

@@ -9,6 +9,12 @@ const adminBookings = document.querySelector("#admin-bookings");
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
+function downloadFilename(response, fallback) {
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="([^"]+)"/i);
+  return match ? match[1] : fallback;
+}
+
 bookingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   bookingMessage.textContent = "";
@@ -24,7 +30,7 @@ bookingForm.addEventListener("submit", async (event) => {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "We couldn't send your request.");
-    bookingMessage.textContent = `${result.message} Your reference is ${result.bookingCode}. After approval, enter your reference and phone number below to download your invoice.`;
+    bookingMessage.textContent = `${result.message} Your reference is ${result.bookingCode}. Download your invoice within 1 hour of approval; after that, contact the travel team for a copy.`;
     bookingMessage.className = "booking-message success";
     invoiceDownloadForm.elements.bookingCode.value = result.bookingCode;
     invoiceDownloadForm.elements.phone.value = booking.phone.trim();
@@ -58,7 +64,7 @@ invoiceDownloadForm.addEventListener("submit", async (event) => {
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${credentials.bookingCode}.pdf`;
+    link.download = downloadFilename(response, `${credentials.bookingCode}.pdf`);
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     invoiceDownloadMessage.textContent = "Your approved invoice is downloading.";
@@ -251,7 +257,7 @@ function renderBooking(booking) {
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${booking.bookingCode}.pdf`;
+      link.download = downloadFilename(response, `${booking.bookingCode}.pdf`);
       link.click();
       URL.revokeObjectURL(url);
       await loadBookings();
