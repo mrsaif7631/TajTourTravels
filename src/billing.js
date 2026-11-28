@@ -5,6 +5,7 @@ const ExcelJS = require("exceljs");
 
 const BACKUP_FILENAME = "tour-bookings-backup.xlsx";
 let backupWriteQueue = Promise.resolve();
+let invoiceWriteQueue = Promise.resolve();
 
 function money(value) {
   return `₹${Number(value).toLocaleString("en-IN", {
@@ -29,47 +30,81 @@ async function createInvoiceBuffer(booking, invoice) {
   const sheet = workbook.addWorksheet("Travel Invoice", {
     pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true },
   });
-
   sheet.columns = [
-    { width: 23 },
-    { width: 27 },
-    { width: 20 },
-    { width: 22 },
+    { width: 8 }, { width: 42 }, { width: 12 }, { width: 12 },
+    { width: 12 }, { width: 18 }, { width: 18 },
   ];
-  sheet.mergeCells("A1:D1");
-  sheet.getCell("A1").value = "TAJ TOUR & TRAVELS";
-  sheet.getCell("A1").font = { bold: true, size: 20, color: { argb: "FF153C35" } };
-  sheet.getCell("A1").alignment = { horizontal: "center" };
-  sheet.mergeCells("A2:D2");
-  sheet.getCell("A2").value = "TRAVEL BOOKING INVOICE";
-  sheet.getCell("A2").font = { bold: true, size: 12, color: { argb: "FFB07D36" } };
+  sheet.mergeCells("A1:G1");
+  sheet.getCell("A1").value = `BUDGET ID ${invoice.invoiceNo}`;
+  sheet.getCell("A1").font = { bold: true, size: 9 };
+  sheet.getCell("A1").border = { bottom: { style: "thin", color: { argb: "FF111111" } } };
+
+  sheet.mergeCells("A2:G2");
+  sheet.getCell("A2").value = "TAJ TOURS AND TRAVELS";
+  sheet.getCell("A2").font = { bold: true, size: 18 };
   sheet.getCell("A2").alignment = { horizontal: "center" };
-  sheet.addRow([]);
-  sheet.addRow(["Invoice number", invoice.invoiceNo, "Invoice date", invoice.invoiceDate]);
-  sheet.addRow(["Customer", booking.fullName, "Phone", booking.phone]);
-  sheet.addRow(["Email", booking.email || "—", "Travelers", booking.travelers]);
-  sheet.addRow(["From", booking.origin, "Destination", booking.destination]);
-  sheet.addRow(["Departure", booking.departureDate, "Return", booking.returnDate || "—"]);
-  sheet.addRow(["Package", booking.packageType, "Booking reference", booking.bookingCode]);
-  sheet.addRow([]);
-  const header = sheet.addRow(["Description", "Travel dates", "Travelers", "Amount"]);
+  sheet.getCell("A2").border = { bottom: { style: "thin", color: { argb: "FF111111" } } };
+
+  sheet.mergeCells("A3:D3");
+  sheet.getCell("A3").value = "Details of Service Provider";
+  sheet.mergeCells("E3:G3");
+  sheet.getCell("E3").value = "Document Type";
+  sheet.getCell("E3").alignment = { horizontal: "center" };
+  sheet.getCell("E3").font = { bold: true };
+
+  sheet.mergeCells("A4:D4");
+  sheet.getCell("A4").value = "Name: TAJ TOURS AND TRAVELS";
+  sheet.mergeCells("E4:G4");
+  sheet.getCell("E4").value = "TAX INVOICE";
+  sheet.getCell("E4").alignment = { horizontal: "center" };
+  sheet.getCell("E4").font = { bold: true, color: { argb: "FF19854F" } };
+
+  sheet.mergeCells("A5:D5");
+  sheet.getCell("A5").value = `Address: ${booking.origin}`;
+  sheet.mergeCells("E5:G5");
+  sheet.getCell("E5").value = invoice.invoiceNo;
+
+  sheet.mergeCells("A6:D6");
+  sheet.getCell("A6").value = `State: 23-MP Madhya Pradesh`;
+  sheet.mergeCells("E6:G6");
+  sheet.getCell("E6").value = `Invoice Date: ${invoice.invoiceDate}`;
+
+  sheet.mergeCells("A7:D7");
+  sheet.getCell("A7").value = "Details of Service Receiver";
+  sheet.mergeCells("E7:G7");
+  sheet.getCell("E7").value = "Place of Supply: MP";
+
+  sheet.mergeCells("A8:D8");
+  sheet.getCell("A8").value = `Name: ${booking.fullName}`;
+  sheet.mergeCells("E8:G8");
+  sheet.getCell("E8").value = `Phone: ${booking.phone}`;
+  sheet.mergeCells("A9:D9");
+  sheet.getCell("A9").value = `Destination: ${booking.destination}`;
+  sheet.mergeCells("E9:G9");
+  sheet.getCell("E9").value = `Travelers: ${booking.travelers}`;
+
+  const header = sheet.addRow(["S.No.", "Description of Services - SAC", "KM/Hight-JHJ", "Rate", "Per", "Amount", "Amount"]);
   styleHeader(header);
-  sheet.addRow([
-    `${booking.packageType} tour: ${booking.origin} to ${booking.destination}`,
-    booking.returnDate
-      ? `${booking.departureDate} to ${booking.returnDate}`
-      : booking.departureDate,
-    booking.travelers,
-    money(invoice.totalAmount),
-  ]);
-  sheet.addRow(["", "", "Total", money(invoice.totalAmount)]);
-  sheet.addRow(["", "", "Advance paid", money(invoice.advanceAmount)]);
-  sheet.addRow(["", "", "Balance due", money(invoice.totalAmount - invoice.advanceAmount)]);
+  header.height = 30;
+  sheet.addRow(["1.", `${booking.packageType} - Tour Service`, "", money(invoice.totalAmount), "", money(invoice.totalAmount), money(invoice.totalAmount)]);
+  sheet.addRow(["", "", "", "", "Sub Total", money(invoice.totalAmount), money(invoice.totalAmount)]);
+
   sheet.addRow([]);
-  sheet.mergeCells(`A${sheet.rowCount + 1}:D${sheet.rowCount + 1}`);
-  const note = sheet.getCell(`A${sheet.rowCount}`);
-  note.value = "Thank you for choosing Taj Tour & Travels.";
-  note.font = { italic: true, color: { argb: "FF53645F" } };
+  sheet.mergeCells(`A${sheet.rowCount}:D${sheet.rowCount}`);
+  sheet.getCell(`A${sheet.rowCount}`).value = "GST Payable by the Service Receiver";
+  sheet.getCell(`E${sheet.rowCount}`).value = "GST";
+  sheet.getCell(`F${sheet.rowCount}`).value = "CGST";
+  sheet.getCell(`G${sheet.rowCount}`).value = "SGST";
+  sheet.addRow(["", "", "", "", "CGST", "6%", money(invoice.totalAmount * 0.06)]);
+  sheet.addRow(["", "", "", "", "SGST", "6%", money(invoice.totalAmount * 0.06)]);
+  sheet.addRow(["", "", "", "", "Balance Due", "", money(invoice.totalAmount - invoice.advanceAmount)]);
+  sheet.addRow(["", "", "", "", "Advance Paid", "", money(invoice.advanceAmount)]);
+  sheet.addRow(["", "", "", "", "Grand Total", "", money(invoice.totalAmount)]);
+
+  sheet.mergeCells(`A${sheet.rowCount + 2}:G${sheet.rowCount + 2}`);
+  const note = sheet.getCell(`A${sheet.rowCount + 2}`);
+  note.value = "TAJ TOURS AND TRAVELS";
+  note.font = { bold: true, size: 11, color: { argb: "FF19854F" } };
   note.alignment = { horizontal: "center" };
   sheet.eachRow((row) => {
     row.eachCell((cell) => {
@@ -177,7 +212,12 @@ function appendBackupRow(booking, invoice, backupDir) {
 async function archiveInvoice(booking, invoice, backupDir) {
   const invoiceBuffer = await createInvoiceBuffer(booking, invoice);
   const invoicePath = path.join(backupDir, `${invoice.invoiceNo}.xlsx`);
-  await writeAtomically(invoicePath, invoiceBuffer);
+  const write = invoiceWriteQueue.then(
+    () => writeAtomically(invoicePath, invoiceBuffer),
+    () => writeAtomically(invoicePath, invoiceBuffer),
+  );
+  invoiceWriteQueue = write.then(() => undefined, () => undefined);
+  await write;
   await appendBackupRow(booking, invoice, backupDir);
   return invoiceBuffer;
 }
