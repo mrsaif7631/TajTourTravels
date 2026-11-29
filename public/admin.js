@@ -170,17 +170,19 @@ function renderBooking(booking) {
   calculateDistance.type = "button";
   calculateDistance.className = "invoice-distance-button";
   calculateDistance.textContent = "Calculate road distance";
-  form.append(calculateDistance);
 
-  const preview = addText(form, "p", "");
+  const actionBar = document.createElement("div");
+  actionBar.className = "invoice-actions";
+  const preview = addText(actionBar, "p", "");
   preview.className = "invoice-preview";
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.textContent = booking.invoice
-    ? "Save bill changes & download updated invoice"
-    : "Approve bill & download invoice";
-  form.append(submit);
-  const status = addText(form, "p", "");
+    ? "Save bill & download updated PDF"
+    : "Save bill, approve & download PDF";
+  actionBar.append(calculateDistance, submit);
+  const status = addText(actionBar, "p", "");
+  form.insertBefore(actionBar, roundTripLabel.nextSibling);
 
   function updatePreview() {
     addItemButton.disabled = extraItems.children.length >= 3;
