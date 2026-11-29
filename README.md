@@ -13,7 +13,7 @@ A Node.js tour-booking website with MongoDB booking requests, an admin workspace
    npm start
    ```
 
-4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Use **Travel team sign in** at the bottom of the site to review them and issue invoices.
+4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Open `/admin` to sign in to the private travel team dashboard, review requests, and prepare or update invoices.
 
 When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. PDF filenames use the format `TJ-<booking-reference>_yyyy-mm-dd hh;mm.pdf`, with the saved generation time in India Standard Time. Customers can download the invoice for one hour after approval. After that, the booking record is removed from MongoDB by a TTL index, and the customer is asked to contact the travel team for the archived PDF. MongoDB's TTL monitor may take up to about a minute after the expiry time to remove the record.
 
@@ -30,4 +30,4 @@ The admin token is sent over HTTPS as a bearer token and held only in the curren
 
 ## Invoice template
 
-Customer invoices are generated as professional, one-page `.pdf` documents containing the booking reference, traveler, route, dates, road distance, per-kilometre rate, toll charges, advance, and balance. The travel team enters a rate per kilometre and toll charges; the invoice subtotal is calculated as `road distance × rate per kilometre + toll charges`. Road distance is calculated from the booking cities when the travel team approves the invoice. By default, city geocoding and driving routes use the public OpenStreetMap Nominatim and OSRM services, and the city names are sent to those services. These public endpoints have usage limits and no production SLA; configure `DISTANCE_GEOCODING_URL` and `DISTANCE_ROUTING_URL` to use suitable hosted services at scale. Excel is only used for the internal invoice ledger, not the downloadable customer invoice.
+Customer invoices are generated as professional, one-page `.pdf` tax invoices containing the booking reference, traveler, route, dates, billable road distance, vehicle, itemized charges, GST, advance, and balance. The travel team can edit an approved invoice, choose one-way or round-trip billing, add package or incidental charges, and change the GST rate and place of supply before downloading the updated PDF. By default, city geocoding and driving routes use the public OpenStreetMap Nominatim and OSRM services, and the city names are sent to those services. These public endpoints have usage limits and no production SLA; configure `DISTANCE_GEOCODING_URL` and `DISTANCE_ROUTING_URL` to use suitable hosted services at scale. Excel is only used for the internal invoice ledger, not the downloadable customer invoice.

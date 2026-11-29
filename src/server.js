@@ -26,6 +26,19 @@ const invoiceSchema = new mongoose.Schema(
     distanceFare: { type: Number, min: 0 },
     ratePerKm: { type: Number, min: 0 },
     tollCharges: { type: Number, min: 0 },
+    gstRate: { type: Number, min: 0, max: 100 },
+    gstAmount: { type: Number, min: 0 },
+    grandTotal: { type: Number, min: 0 },
+    roundTrip: { type: Boolean, default: false },
+    carNumber: { type: String, default: "" },
+    placeOfSupply: { type: String, default: "" },
+    lineItems: [{
+      description: { type: String, required: true },
+      quantity: { type: Number, required: true, min: 0 },
+      unit: { type: String, default: "" },
+      rate: { type: Number, required: true, min: 0 },
+      amount: { type: Number, required: true, min: 0 },
+    }],
   },
   { _id: false },
 );
@@ -62,6 +75,10 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "20kb" }));
 app.use(express.static(publicDir));
+
+app.get("/admin", (req, res) => {
+  res.sendFile(path.join(publicDir, "admin.html"));
+});
 
 function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -117,6 +134,8 @@ function validateInvoice(input, distanceKm) {
     ratePerKm: input.ratePerKm,
     tollCharges: input.tollCharges || 0,
     advanceAmount: input.advanceAmount || 0,
+    gstRate: input.gstRate ?? 18,
+    additionalItems: input.additionalItems || [],
   });
   const generatedAt = new Date();
   return {
@@ -125,6 +144,9 @@ function validateInvoice(input, distanceKm) {
       invoiceDate: new Date().toISOString().slice(0, 10),
       generatedAt,
       expiresAt: invoiceExpiresAt(generatedAt),
+      roundTrip: Boolean(input.roundTrip),
+      carNumber: cleanText(input.carNumber, 30),
+      placeOfSupply: cleanText(input.placeOfSupply, 100),
       ...invoice,
     },
     errors,
@@ -262,7 +284,10 @@ app.post("/api/admin/bookings/:id/distance", requireAdmin, async (req, res, next
   }
   if (!booking) return res.status(404).json({ error: "Booking not found." });
   if (Number.isFinite(booking.invoice?.distanceKm)) {
-    return res.json({ distanceKm: booking.invoice.distanceKm });
+    const distanceKm = booking.invoice.roundTrip
+      ? booking.invoice.distanceKm / 2
+      : booking.invoice.distanceKm;
+    return res.json({ distanceKm });
   }
   try {
     const distanceKm = await calculateRoadDistance(booking.origin, booking.destination);
@@ -278,35 +303,30 @@ app.post("/api/admin/bookings/:id/invoice", requireAdmin, async (req, res, next)
     const booking = await Booking.findById(req.params.id);
     if (!booking) return res.status(404).json({ error: "Booking not found." });
 
-    let invoice = booking.invoice;
-    if (!invoice) {
-      let distanceKm;
-      try {
-        distanceKm = await calculateRoadDistance(booking.origin, booking.destination);
-      } catch (error) {
-        console.error("Road distance calculation failed:", error.message);
-        return res.status(502).json({ error: error.message });
+    let distanceKm = Number(req.body?.distanceKm);
+    if (!Number.isFinite(distanceKm) || distanceKm <= 0) {
+      if (booking.invoice && Number.isFinite(booking.invoice.distanceKm)) {
+        distanceKm = booking.invoice.distanceKm;
+      } else {
+        try {
+          distanceKm = await calculateRoadDistance(booking.origin, booking.destination);
+        } catch (error) {
+          console.error("Road distance calculation failed:", error.message);
+          return res.status(502).json({ error: error.message });
+        }
       }
-      const { invoice: requestedInvoice, errors } = validateInvoice(req.body || {}, distanceKm);
-      if (errors.length) return res.status(400).json({ error: errors.join(" ") });
-      requestedInvoice.invoiceNo = booking.bookingCode;
-      booking.invoice = requestedInvoice;
-      await booking.save();
-      invoice = booking.invoice;
     }
+    const { invoice, errors } = validateInvoice(req.body || {}, distanceKm);
+    if (errors.length) return res.status(400).json({ error: errors.join(" ") });
+    invoice.invoiceNo = booking.invoice?.invoiceNo || booking.bookingCode;
+    invoice.invoiceDate = booking.invoice?.invoiceDate || invoice.invoiceDate;
+    booking.invoice = invoice;
+    await booking.save();
 
-    try {
-      invoice = await ensureInvoiceDistance(booking, invoice);
-    } catch (error) {
-      console.error("Road distance calculation failed:", error.message);
-      return res.status(502).json({ error: error.message });
-    }
-    invoice = await ensureInvoiceRetention(booking, invoice);
-
-    const invoiceBuffer = await archiveInvoice(booking, invoice, backupDir);
+    const invoiceBuffer = await archiveInvoice(booking, booking.invoice, backupDir);
     res.set({
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${invoiceFilename(invoice)}"`,
+      "Content-Disposition": `attachment; filename="${invoiceFilename(booking.invoice)}"`,
       "Content-Length": invoiceBuffer.length,
     });
     return res.send(invoiceBuffer);

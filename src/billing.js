@@ -115,10 +115,18 @@ function createInvoiceBuffer(booking, invoice) {
         greenPale: "#EAF2ED",
         white: "#FFFFFF",
       };
-      const rcmTax = Number((invoice.totalAmount * 0.025).toFixed(2));
-      const totalTax = Number((invoice.totalAmount * 0.05).toFixed(2));
-      const totalWithGst = invoice.totalAmount + totalTax;
-      const balanceDue = invoice.totalAmount - invoice.advanceAmount;
+      const hasGst = invoice.gstRate !== undefined &&
+        invoice.gstRate !== null &&
+        Number.isFinite(Number(invoice.gstRate));
+      const gstRate = hasGst ? Number(invoice.gstRate) : 5;
+      const totalTax = hasGst
+        ? Number(invoice.gstAmount ?? (invoice.totalAmount * gstRate / 100).toFixed(2))
+        : Number((invoice.totalAmount * 0.05).toFixed(2));
+      const eachTax = Number((totalTax / 2).toFixed(2));
+      const totalWithGst = hasGst
+        ? Number(invoice.grandTotal ?? (invoice.totalAmount + totalTax).toFixed(2))
+        : invoice.totalAmount + totalTax;
+      const balanceDue = totalWithGst - invoice.advanceAmount;
       const tripDates = `${displayDate(booking.departureDate)}${booking.returnDate ? ` to ${displayDate(booking.returnDate)}` : ""}`;
       const distanceKm = Number.isFinite(Number(invoice.distanceKm)) ? Number(invoice.distanceKm) : null;
       const ratePerKm = Number.isFinite(Number(invoice.ratePerKm)) ? Number(invoice.ratePerKm) : null;
@@ -128,6 +136,24 @@ function createInvoiceBuffer(booking, invoice) {
         : ratePerKm === null || distanceKm === null
           ? invoice.totalAmount - tollCharges
           : Number((distanceKm * ratePerKm).toFixed(2));
+      const lineItems = Array.isArray(invoice.lineItems) && invoice.lineItems.length
+        ? invoice.lineItems
+        : [
+          {
+            description: ratePerKm === null ? "Travel service" : "Road travel service",
+            detail: `${booking.origin} to ${booking.destination}  |  ${tripDates}`,
+            quantity: distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km`,
+            rate: ratePerKm === null ? "As billed" : `${money(ratePerKm)} / km`,
+            amount: distanceFare,
+          },
+          {
+            description: "Toll charges",
+            detail: "Road tolls for this journey",
+            quantity: "—",
+            rate: "—",
+            amount: tollCharges,
+          },
+        ];
 
       function write(text, x, y, textWidth, options = {}) {
         const textOptions = {
@@ -217,15 +243,15 @@ function createInvoiceBuffer(booking, invoice) {
       panel(detailsX, 98, detailsWidth, 94, "Invoice details");
       drawDataRows(margin, 125, providerWidth, [
         ["Name", "Taj Tours and Travels"],
-        ["Address", "Plot 84, Lala Lajpat Rai Colony, Bhopal"],
+        ["Address", "Shop 1, Plot 84, Lala Lajpat Rai Colony, Bagh Dilkusha, Bhopal"],
         ["GSTIN", "23ARKPM2258H1ZS"],
         ["State", "Madhya Pradesh  |  Code 23"],
       ], 48);
       drawDataRows(detailsX, 125, detailsWidth, [
         ["Invoice date", displayDate(invoice.invoiceDate)],
         ["Booking ref.", booking.bookingCode],
-        ["Place of supply", booking.destination],
-        ["Document type", "Tax invoice  |  RCM"],
+        ["Place of supply", invoice.placeOfSupply || booking.destination],
+        ["Document type", hasGst ? "Tax invoice" : "Tax invoice  |  RCM"],
       ], 68);
 
       const partyY = 204;
@@ -244,7 +270,7 @@ function createInvoiceBuffer(booking, invoice) {
         ["Route", `${booking.origin} to ${booking.destination}`],
         ["Travel dates", tripDates],
         ["Trip style", booking.packageType],
-        ["Road distance", distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km`],
+        ["Vehicle / distance", `${invoice.carNumber ? `${invoice.carNumber}  |  ` : ""}${distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km${invoice.roundTrip ? " round trip" : ""}`}`],
       ], 70);
 
       write("SERVICE AND FARE BREAKDOWN", margin, 322, width, { bold: true, color: colors.green, size: 8, height: 11 });
@@ -291,18 +317,30 @@ function createInvoiceBuffer(booking, invoice) {
         });
       }
 
-      itemRow(
-        tableY + 22,
-        34,
-        ratePerKm === null ? "Travel service" : "Road travel service",
-        `${booking.origin} to ${booking.destination}  |  ${tripDates}`,
-        distanceKm === null ? "—" : `${distanceKm.toLocaleString("en-IN", { maximumFractionDigits: 2 })} km`,
-        ratePerKm === null ? "As billed" : `${money(ratePerKm)} / km`,
-        distanceFare,
-      );
-      itemRow(tableY + 56, 27, "Toll charges", "Road tolls for this journey", "—", "—", tollCharges, true);
+      const rowHeight = lineItems.length > 4 ? 21 : 25;
+      lineItems.slice(0, 5).forEach((item, index) => {
+        const quantity = typeof item.quantity === "number"
+          ? `${item.quantity.toLocaleString("en-IN", { maximumFractionDigits: 2 })}${item.unit ? ` ${item.unit}` : ""}`
+          : item.quantity;
+        const rate = typeof item.rate === "number"
+          ? `${money(item.rate)}${item.unit ? ` / ${item.unit}` : ""}`
+          : item.rate;
+        const detail = item.detail || (String(item.description).toLowerCase().startsWith("rent a cab service")
+          ? `${booking.origin} to ${booking.destination}  |  ${tripDates}${invoice.roundTrip ? "  |  Round trip" : ""}`
+          : "");
+        itemRow(
+          tableY + 22 + index * rowHeight,
+          rowHeight,
+          item.description,
+          detail,
+          quantity,
+          rate,
+          Number(item.amount),
+          index % 2 === 1,
+        );
+      });
 
-      const subtotalY = tableY + 83;
+      const subtotalY = tableY + 22 + Math.min(lineItems.length, 5) * rowHeight;
       doc.rect(margin, subtotalY, width, 23).fill(colors.greenPale);
       write("INVOICE SUBTOTAL", margin + 8, subtotalY + 7, width - tableColumns[3] - 16, {
         bold: true,
@@ -318,43 +356,56 @@ function createInvoiceBuffer(booking, invoice) {
         height: 10,
       });
 
-      const summaryY = 461;
+      const summaryY = subtotalY + 31;
       const summaryLeftWidth = 222;
       const summaryRightX = margin + summaryLeftWidth + gap;
       const summaryRightWidth = width - summaryLeftWidth - gap;
-      const summaryHeight = 145;
+      const summaryHeight = 132;
       panel(margin, summaryY, summaryLeftWidth, summaryHeight, "Tax treatment");
       doc.roundedRect(margin + 10, summaryY + 31, summaryLeftWidth - 20, 102, 3)
         .fill(colors.greenPale);
-      write("REVERSE CHARGE MECHANISM", margin + 20, summaryY + 42, summaryLeftWidth - 40, {
+      write(hasGst ? `GST @ ${gstRate}%` : "REVERSE CHARGE MECHANISM", margin + 20, summaryY + 42, summaryLeftWidth - 40, {
         bold: true,
         color: colors.green,
         size: 8,
         height: 11,
       });
-      write("GST is shown separately. The service receiver is responsible for payment of GST under RCM.", margin + 20, summaryY + 62, summaryLeftWidth - 40, {
+      write(hasGst
+        ? "GST is calculated on the taxable value and shown separately below."
+        : "GST is shown separately. The service receiver is responsible for payment of GST under RCM.", margin + 20, summaryY + 62, summaryLeftWidth - 40, {
         color: colors.ink,
         size: 8,
         height: 45,
       });
-      write("CGST 2.5%  +  SGST 2.5%", margin + 20, summaryY + 112, summaryLeftWidth - 40, {
+      write(hasGst
+        ? `CGST ${(gstRate / 2).toLocaleString("en-IN")}%  +  SGST ${(gstRate / 2).toLocaleString("en-IN")}%`
+        : "CGST 2.5%  +  SGST 2.5%", margin + 20, summaryY + 112, summaryLeftWidth - 40, {
         color: colors.muted,
         size: 7,
         height: 10,
       });
 
       panel(summaryRightX, summaryY, summaryRightWidth, summaryHeight, "Payment summary");
-      const totals = [
-        ["CGST (2.5%)", money(rcmTax)],
-        ["SGST (2.5%)", money(rcmTax)],
-        ["Total GST under RCM", money(totalTax)],
-        ["Invoice value incl. GST", money(totalWithGst)],
-        ["Less: GST payable by receiver", `− ${money(totalTax)}`],
-        ["Net payable to provider", money(invoice.totalAmount)],
-        ["Advance received", money(invoice.advanceAmount)],
-        ["Balance due", money(balanceDue)],
-      ];
-      const totalsRowHeight = 15.3;
+      const totals = hasGst
+        ? [
+          ["Taxable value", money(invoice.totalAmount)],
+          [`CGST (${(gstRate / 2).toLocaleString("en-IN")}%)`, money(eachTax)],
+          [`SGST (${(gstRate / 2).toLocaleString("en-IN")}%)`, money(totalTax - eachTax)],
+          ["Total including GST", money(totalWithGst)],
+          ["Advance received", money(invoice.advanceAmount)],
+          ["Balance due", money(balanceDue)],
+        ]
+        : [
+          ["CGST (2.5%)", money(eachTax)],
+          ["SGST (2.5%)", money(eachTax)],
+          ["Total GST under RCM", money(totalTax)],
+          ["Invoice value incl. GST", money(totalWithGst)],
+          ["Less: GST payable by receiver", `− ${money(totalTax)}`],
+          ["Net payable to provider", money(invoice.totalAmount)],
+          ["Advance received", money(invoice.advanceAmount)],
+          ["Balance due", money(balanceDue)],
+        ];
+      const totalsRowHeight = hasGst ? 16.5 : 14;
       totals.forEach(([label, value], index) => {
         const y = summaryY + 25 + index * totalsRowHeight;
         if (index === totals.length - 1) {
@@ -362,14 +413,14 @@ function createInvoiceBuffer(booking, invoice) {
             .fill(colors.greenPale);
         }
         write(label, summaryRightX + 10, y + 1, summaryRightWidth * 0.57, {
-          bold: index === 2 || index === 5 || index === 7,
-          color: index === 7 ? colors.green : colors.ink,
+          bold: index === totals.length - 1 || (hasGst ? index === 3 : index === 2 || index === 5),
+          color: index === totals.length - 1 ? colors.green : colors.ink,
           size: 7,
           height: 9,
         });
         write(value, summaryRightX + summaryRightWidth * 0.6, y + 1, summaryRightWidth * 0.36 - 10, {
-          bold: index === 2 || index === 5 || index === 7,
-          color: index === 7 ? colors.green : colors.ink,
+          bold: index === totals.length - 1 || (hasGst ? index === 3 : index === 2 || index === 5),
+          color: index === totals.length - 1 ? colors.green : colors.ink,
           align: "right",
           size: 7,
           height: 9,
@@ -383,15 +434,16 @@ function createInvoiceBuffer(booking, invoice) {
         }
       });
 
-      doc.roundedRect(margin, 615, width, 30, 3).fill(colors.pale);
-      write("AMOUNT IN WORDS", margin + 10, 620, 104, { bold: true, color: colors.muted, size: 6.5, height: 8 });
-      write(amountInWords(invoice.totalAmount), margin + 118, 620, width - 130, {
+      const wordsY = summaryY + summaryHeight + 8;
+      doc.roundedRect(margin, wordsY, width, 30, 3).fill(colors.pale);
+      write("AMOUNT IN WORDS", margin + 10, wordsY + 5, 104, { bold: true, color: colors.muted, size: 6.5, height: 8 });
+      write(amountInWords(hasGst ? totalWithGst : invoice.totalAmount), margin + 118, wordsY + 5, width - 130, {
         bold: true,
         size: 7.2,
         height: 18,
       });
 
-      const footerY = 657;
+      const footerY = wordsY + 39;
       const footerLeftWidth = width * 0.52;
       const footerRightX = margin + footerLeftWidth + gap;
       const footerRightWidth = width - footerLeftWidth - gap;
@@ -409,10 +461,15 @@ function createInvoiceBuffer(booking, invoice) {
       });
 
       panel(footerRightX, footerY, footerRightWidth, 99, "Bank details and authorization");
-      write("Bank and account details available from the travel team.", footerRightX + 11, footerY + 29, footerRightWidth - 22, {
+      write("Indian Overseas Bank  |  A/c 157302000000575", footerRightX + 11, footerY + 29, footerRightWidth - 22, {
         color: colors.ink,
         size: 7.2,
-        height: 12,
+        height: 10,
+      });
+      write("Raisen Road  |  IFSC IOBA0001573", footerRightX + 11, footerY + 42, footerRightWidth - 22, {
+        color: colors.ink,
+        size: 7.2,
+        height: 10,
       });
       doc.moveTo(footerRightX + 11, footerY + 65)
         .lineTo(footerRightX + footerRightWidth - 11, footerY + 65)
@@ -427,14 +484,15 @@ function createInvoiceBuffer(booking, invoice) {
         height: 10,
       });
 
-      drawLine(766);
-      write("Thank you for travelling with Taj Tours and Travels.", margin, 775, width, {
+      const closingY = footerY + 105;
+      drawLine(closingY);
+      write("Thank you for travelling with Taj Tours and Travels.", margin, closingY + 9, width, {
         color: colors.muted,
         size: 7,
         align: "center",
         height: 9,
       });
-      write("Road distance calculated using OpenStreetMap data. © OpenStreetMap contributors.", margin, 788, width, {
+      write("Road distance calculated using OpenStreetMap data. © OpenStreetMap contributors.", margin, closingY + 22, width, {
         color: colors.muted,
         size: 5.8,
         align: "center",
@@ -500,6 +558,13 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       { header: "Distance fare (INR)", key: "distanceFare", width: 20 },
       { header: "Rate per KM (INR)", key: "ratePerKm", width: 18 },
       { header: "Toll charges (INR)", key: "tollCharges", width: 18 },
+      { header: "GST rate (%)", key: "gstRate", width: 14 },
+      { header: "GST amount (INR)", key: "gstAmount", width: 18 },
+      { header: "Grand total (INR)", key: "grandTotal", width: 18 },
+      { header: "Round trip", key: "roundTrip", width: 12 },
+      { header: "Vehicle number", key: "carNumber", width: 18 },
+      { header: "Place of supply", key: "placeOfSupply", width: 24 },
+      { header: "Bill items", key: "lineItems", width: 60 },
     ];
     styleHeader(sheet.getRow(1));
   }
@@ -513,6 +578,13 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
     ["Distance fare (INR)", "distanceFare", 20],
     ["Rate per KM (INR)", "ratePerKm", 18],
     ["Toll charges (INR)", "tollCharges", 18],
+    ["GST rate (%)", "gstRate", 14],
+    ["GST amount (INR)", "gstAmount", 18],
+    ["Grand total (INR)", "grandTotal", 18],
+    ["Round trip", "roundTrip", 12],
+    ["Vehicle number", "carNumber", 18],
+    ["Place of supply", "placeOfSupply", 24],
+    ["Bill items", "lineItems", 60],
   ];
   const pricingColumnIndexes = {};
   let addedPricingHeaders = false;
@@ -532,28 +604,40 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
   );
   let row;
   if (archivedRowIndex < 0) {
-    row = sheet.addRow({
-      bookingCode: booking.bookingCode,
-      invoiceDate: invoice.invoiceDate,
-      fullName: booking.fullName,
-      phone: booking.phone,
-      email: booking.email || "",
-      origin: booking.origin,
-      destination: booking.destination,
-      departureDate: booking.departureDate,
-      returnDate: booking.returnDate || "",
-      travelers: booking.travelers,
-      packageType: booking.packageType,
-      totalAmount: invoice.totalAmount,
-      advanceAmount: invoice.advanceAmount,
-      balanceDue: invoice.totalAmount - invoice.advanceAmount,
-      notes: booking.notes || "",
-    });
+    row = sheet.addRow([]);
   } else {
     row = sheet.getRow(archivedRowIndex);
   }
+  const headerIndexes = new Map();
+  sheet.getRow(1).eachCell((cell, columnIndex) => {
+    if (cell.value) headerIndexes.set(cell.value, columnIndex);
+  });
+  const updates = {
+    "Booking reference": booking.bookingCode,
+    "Invoice date": invoice.invoiceDate,
+    Customer: booking.fullName,
+    Phone: booking.phone,
+    Email: booking.email || "",
+    From: booking.origin,
+    Destination: booking.destination,
+    Departure: booking.departureDate,
+    Return: booking.returnDate || "",
+    Travelers: booking.travelers,
+    Package: booking.packageType,
+    "Total (INR)": invoice.grandTotal ?? invoice.totalAmount,
+    "Advance (INR)": invoice.advanceAmount,
+    "Balance (INR)": (invoice.grandTotal ?? invoice.totalAmount) - invoice.advanceAmount,
+    "Request notes": booking.notes || "",
+  };
+  for (const [header, value] of Object.entries(updates)) {
+    const columnIndex = headerIndexes.get(header);
+    if (columnIndex) row.getCell(columnIndex).value = value;
+  }
   for (const [key, columnIndex] of Object.entries(pricingColumnIndexes)) {
-    row.getCell(columnIndex).value = invoice[key];
+    const value = key === "lineItems"
+      ? JSON.stringify(invoice.lineItems || [])
+      : invoice[key];
+    row.getCell(columnIndex).value = value;
   }
   await writeAtomically(backupPath, await workbook.xlsx.writeBuffer());
 }

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#153c35">
+    <meta name="description" content="Private Taj Tours and Travels booking and invoice workspace.">
+    <title>Travel team dashboard | Taj Tours and Travels</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin.js" defer></script>
+  </head>
+  <body class="admin-page">
+    <header class="admin-topbar">
+      <a class="home-brand" href="/" aria-label="Taj Tours and Travels home">
+        <span class="home-brand-mark">T</span>
+        <span>TAJ <small>TOURS &amp; TRAVELS</small></span>
+      </a>
+      <a class="admin-back-link" href="/">View customer website <span>↗</span></a>
+    </header>
+
+    <main class="admin-dashboard">
+      <section class="admin-page-heading">
+        <div>
+          <span class="home-eyebrow dark">PRIVATE WORKSPACE</span>
+          <h1>Travel team dashboard</h1>
+          <p>Review trip requests, prepare invoices, and update bills before or after approval.</p>
+        </div>
+        <div class="admin-page-actions" id="admin-page-actions" hidden>
+          <button type="button" class="admin-secondary-button" id="refresh-bookings">Refresh requests</button>
+          <button type="button" class="admin-secondary-button" id="admin-sign-out">Sign out</button>
+        </div>
+      </section>
+
+      <p class="admin-status" id="admin-message" role="status" aria-live="polite"></p>
+
+      <section class="admin-login-card" id="admin-login-card">
+        <div class="admin-login-copy">
+          <span class="home-eyebrow dark">TEAM ACCESS</span>
+          <h2>Sign in to manage invoices</h2>
+          <p>Use your private admin token to see booking requests and prepare customer invoices.</p>
+        </div>
+        <form class="admin-login" id="admin-login">
+          <label for="admin-token">Admin access token</label>
+          <input type="password" id="admin-token" autocomplete="current-password" required>
+          <button type="submit" id="admin-login-submit">Sign in</button>
+          <p id="login-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="admin-workspace" hidden>
+        <div class="admin-summary" aria-label="Booking overview">
+          <article><span>All requests</span><strong id="total-bookings">0</strong></article>
+          <article><span>Awaiting invoice</span><strong id="pending-bookings">0</strong></article>
+          <article><span>Invoices approved</span><strong id="approved-bookings">0</strong></article>
+        </div>
+
+        <div class="admin-booking-toolbar">
+          <div>
+            <h2>Booking requests</h2>
+            <p>Review trip details and configure every bill line before generating the PDF.</p>
+          </div>
+          <div class="admin-booking-filters">
+            <label for="booking-filter">Show</label>
+            <select id="booking-filter">
+              <option value="all">All requests</option>
+              <option value="pending">Awaiting invoice</option>
+              <option value="approved">Approved invoices</option>
+            </select>
+            <label class="sr-only" for="booking-search">Search requests</label>
+            <input id="booking-search" type="search" placeholder="Search name or reference">
+          </div>
+        </div>
+        <div id="admin-bookings" class="admin-bookings"></div>
+      </section>
+    </main>
+
+    <footer class="admin-footer">
+      <a href="/">← Back to the customer website</a>
+      <small>© <span id="admin-year"></span> Taj Tours &amp; Travels</small>
+    </footer>
+  </body>
+</html>

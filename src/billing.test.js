@@ -125,3 +125,41 @@ test("adds road distance to an existing invoice ledger without that column", asy
   assert.equal(updatedSheet.getCell(2, tollColumn).value, invoice.tollCharges);
   assert.equal(updatedSheet.rowCount, 2);
 });
+
+test("archives an itemized GST invoice and updates its existing ledger row", async (t) => {
+  const backupDir = await fs.mkdtemp(path.join(os.tmpdir(), "taj-travel-gst-test-"));
+  t.after(() => fs.rm(backupDir, { recursive: true, force: true }));
+
+  const editedInvoice = {
+    ...invoice,
+    generatedAt: "2026-11-28T05:47:00.000Z",
+    distanceKm: 8,
+    roundTrip: true,
+    totalAmount: 26323.5,
+    gstRate: 18,
+    gstAmount: 4738.23,
+    grandTotal: 31061.73,
+    advanceAmount: 5000,
+    carNumber: "KL 11 BB 8371",
+    placeOfSupply: "Kerala",
+    lineItems: [
+      { description: "Rent a cab service (SAC 9966)", quantity: 4, unit: "Day", rate: 4950, amount: 19800 },
+      { description: "Extra KM running", quantity: 273, unit: "KM", rate: 19.5, amount: 5323.5 },
+      { description: "Night charges", quantity: 4, unit: "Night", rate: 300, amount: 1200 },
+    ],
+  };
+  await archiveInvoice(booking, invoice, backupDir);
+  const pdf = await archiveInvoice(booking, editedInvoice, backupDir);
+  const pdfText = pdf.toString("latin1");
+  assert.ok(pdfText.includes(Buffer.from("GST @ 18%").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("KL 11 BB 8371").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("Rent a cab").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("9966").toString("hex")));
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
+  const sheet = workbook.getWorksheet("Invoices");
+  assert.equal(sheet.rowCount, 2);
+  assert.equal(sheet.getCell("L2").value, editedInvoice.grandTotal);
+  assert.equal(sheet.getCell("N2").value, editedInvoice.grandTotal - editedInvoice.advanceAmount);
+});

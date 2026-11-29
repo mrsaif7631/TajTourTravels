@@ -40,3 +40,38 @@ test("rounds the distance fare and tolls to currency precision", () => {
   assert.equal(invoice.tollCharges, 0.56);
   assert.equal(invoice.totalAmount, 13.07);
 });
+
+test("calculates GST and the final amount using itemized service and trip charges", () => {
+  const { invoice, errors } = calculateInvoicePricing({
+    distanceKm: 4,
+    ratePerKm: 4950,
+    tollCharges: 0,
+    advanceAmount: 0,
+    gstRate: 18,
+    additionalItems: [
+      { description: "Extra KM running", quantity: 273, unit: "KM", rate: 19.5 },
+      { description: "Night charges", quantity: 4, unit: "Night", rate: 300 },
+    ],
+  });
+
+  assert.deepEqual(errors, []);
+  assert.equal(invoice.totalAmount, 26323.5);
+  assert.equal(invoice.gstAmount, 4738.23);
+  assert.equal(invoice.grandTotal, 31061.73);
+  assert.equal(invoice.lineItems.length, 3);
+});
+
+test("rejects more additional bill items than the invoice can display", () => {
+  const { errors } = calculateInvoicePricing({
+    distanceKm: 1,
+    ratePerKm: 10,
+    additionalItems: [
+      { description: "Night", quantity: 1, rate: 1 },
+      { description: "Hours", quantity: 1, rate: 1 },
+      { description: "Extra km", quantity: 1, rate: 1 },
+      { description: "Package", quantity: 1, rate: 1 },
+    ],
+  });
+
+  assert.ok(errors.includes("Add no more than 3 additional bill items."));
+});

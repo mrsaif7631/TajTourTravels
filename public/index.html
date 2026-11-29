@@ -119,18 +119,8 @@
     <footer class="home-footer">
       <a class="home-brand" href="/"><span class="home-brand-mark">T</span><span>TAJ <small>TOURS &amp; TRAVELS</small></span></a>
       <span>Go somewhere that stays with you.</span>
-      <button id="admin-toggle" type="button">Travel team sign in</button>
+      <a class="admin-home-link" href="/admin">Travel team sign in</a>
       <small>© <span id="year"></span> Taj Tours &amp; Travels</small>
     </footer>
-
-    <section class="admin-panel" id="admin-panel" hidden>
-      <div class="admin-heading"><div><span class="home-eyebrow dark">PRIVATE WORKSPACE</span><h2>Travel team</h2></div><button id="admin-close" type="button" aria-label="Close admin panel">×</button></div>
-      <form class="admin-login" id="admin-login">
-        <label>Admin access token<input type="password" id="admin-token" autocomplete="current-password" required></label>
-        <button type="submit">Sign in</button>
-        <p id="admin-message" role="status" aria-live="polite"></p>
-      </form>
-      <div id="admin-bookings"></div>
-    </section>
   </body>
 </html>
