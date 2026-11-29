@@ -101,6 +101,14 @@ function renderBooking(booking) {
   const advanceInput = addField("Advance paid (₹)", "advanceAmount", invoice.advanceAmount ?? "0");
   const carInput = addField("Vehicle number", "carNumber", invoice.carNumber || "", { type: "text", maxLength: 30 });
   const supplyInput = addField("Place of supply", "placeOfSupply", invoice.placeOfSupply || booking.destination, { type: "text" });
+  addText(form, "strong", "Payment details (optional; only values you enter appear on the invoice)", "invoice-extra-heading");
+  const bankNameInput = addField("Bank name", "bankName", invoice.bankName || "", { type: "text" });
+  const bankAccountNameInput = addField("Account holder", "bankAccountName", invoice.bankAccountName || "", { type: "text" });
+  const bankAccountNumberInput = addField("Account number", "bankAccountNumber", invoice.bankAccountNumber || "", { type: "text", maxLength: 40 });
+  const bankBranchInput = addField("Bank branch", "bankBranch", invoice.bankBranch || "", { type: "text" });
+  const bankIfscInput = addField("IFSC", "bankIfsc", invoice.bankIfsc || "", { type: "text", maxLength: 20 });
+  const upiIdInput = addField("UPI ID", "upiId", invoice.upiId || "", { type: "text" });
+  const transactionIdInput = addField("Payment reference / UPI Txn ID (if paid)", "transactionId", invoice.transactionId || "", { type: "text" });
 
   addText(form, "strong", "Extra bill items (night charges, package amount, extra hours / km, etc.)", "invoice-extra-heading");
   const extraItems = document.createElement("div");
@@ -293,6 +301,13 @@ function renderBooking(booking) {
           roundTrip: roundTrip.checked,
           carNumber: carInput.value,
           placeOfSupply: supplyInput.value,
+          bankName: bankNameInput.value,
+          bankAccountName: bankAccountNameInput.value,
+          bankAccountNumber: bankAccountNumberInput.value,
+          bankBranch: bankBranchInput.value,
+          bankIfsc: bankIfscInput.value,
+          upiId: upiIdInput.value,
+          transactionId: transactionIdInput.value,
           additionalItems,
         }),
       });

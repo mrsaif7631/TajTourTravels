@@ -444,10 +444,18 @@ function createInvoiceBuffer(booking, invoice) {
       });
 
       const footerY = wordsY + 39;
-      const footerLeftWidth = width * 0.52;
-      const footerRightX = margin + footerLeftWidth + gap;
-      const footerRightWidth = width - footerLeftWidth - gap;
-      panel(margin, footerY, footerLeftWidth, 99, "Declaration");
+      const paymentDetails = [
+        ["Bank", invoice.bankName],
+        ["Account name", invoice.bankAccountName],
+        ["Account number", invoice.bankAccountNumber],
+        ["Branch", invoice.bankBranch],
+        ["IFSC", invoice.bankIfsc],
+        ["UPI ID", invoice.upiId],
+        ["Payment / UPI transaction ID", invoice.transactionId],
+      ].filter(([, value]) => typeof value === "string" && value.trim());
+      const footerHeight = paymentDetails.length ? 120 : 99;
+      const footerLeftWidth = paymentDetails.length ? width * 0.52 : width;
+      panel(margin, footerY, footerLeftWidth, footerHeight, "Declaration");
       write("We declare that the details above describe the services provided for this booking and that the invoice particulars are correct.", margin + 11, footerY + 30, footerLeftWidth - 22, {
         color: colors.ink,
         size: 7.4,
@@ -459,24 +467,7 @@ function createInvoiceBuffer(booking, invoice) {
         size: 7,
         height: 9,
       });
-
-      panel(footerRightX, footerY, footerRightWidth, 99, "Bank details and authorization");
-      write("Indian Overseas Bank  |  A/c 157302000000575", footerRightX + 11, footerY + 29, footerRightWidth - 22, {
-        color: colors.ink,
-        size: 7.2,
-        height: 10,
-      });
-      write("Raisen Road  |  IFSC IOBA0001573", footerRightX + 11, footerY + 42, footerRightWidth - 22, {
-        color: colors.ink,
-        size: 7.2,
-        height: 10,
-      });
-      doc.moveTo(footerRightX + 11, footerY + 65)
-        .lineTo(footerRightX + footerRightWidth - 11, footerY + 65)
-        .lineWidth(0.5)
-        .strokeColor(colors.border)
-        .stroke();
-      write("For Taj Tours and Travels  |  Authorized signatory", footerRightX + 11, footerY + 72, footerRightWidth - 22, {
+      write("For Taj Tours and Travels  |  Authorized signatory", margin + 11, footerY + footerHeight - 18, footerLeftWidth - 22, {
         bold: true,
         color: colors.green,
         size: 7.1,
@@ -484,7 +475,22 @@ function createInvoiceBuffer(booking, invoice) {
         height: 10,
       });
 
-      const closingY = footerY + 105;
+      if (paymentDetails.length) {
+        const footerRightX = margin + footerLeftWidth + gap;
+        const footerRightWidth = width - footerLeftWidth - gap;
+        panel(footerRightX, footerY, footerRightWidth, footerHeight, "Payment details");
+        paymentDetails.forEach(([label, value], index) => {
+          const y = footerY + 25 + index * 12.5;
+          write(label, footerRightX + 9, y, 76, { color: colors.muted, size: 6.2, height: 8 });
+          write(value, footerRightX + 87, y, footerRightWidth - 96, {
+            color: colors.ink,
+            size: 6.6,
+            height: 8,
+          });
+        });
+      }
+
+      const closingY = footerY + footerHeight + 6;
       drawLine(closingY);
       write("Thank you for travelling with Taj Tours and Travels.", margin, closingY + 9, width, {
         color: colors.muted,
@@ -565,6 +571,13 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       { header: "Vehicle number", key: "carNumber", width: 18 },
       { header: "Place of supply", key: "placeOfSupply", width: 24 },
       { header: "Bill items", key: "lineItems", width: 60 },
+      { header: "Bank name", key: "bankName", width: 24 },
+      { header: "Account holder", key: "bankAccountName", width: 24 },
+      { header: "Account number", key: "bankAccountNumber", width: 24 },
+      { header: "Bank branch", key: "bankBranch", width: 24 },
+      { header: "Bank IFSC", key: "bankIfsc", width: 18 },
+      { header: "UPI ID", key: "upiId", width: 24 },
+      { header: "Payment / UPI transaction ID", key: "transactionId", width: 30 },
     ];
     styleHeader(sheet.getRow(1));
   }
@@ -585,6 +598,13 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
     ["Vehicle number", "carNumber", 18],
     ["Place of supply", "placeOfSupply", 24],
     ["Bill items", "lineItems", 60],
+    ["Bank name", "bankName", 24],
+    ["Account holder", "bankAccountName", 24],
+    ["Account number", "bankAccountNumber", 24],
+    ["Bank branch", "bankBranch", 24],
+    ["Bank IFSC", "bankIfsc", 18],
+    ["UPI ID", "upiId", 24],
+    ["Payment / UPI transaction ID", "transactionId", 30],
   ];
   const pricingColumnIndexes = {};
   let addedPricingHeaders = false;

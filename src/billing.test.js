@@ -48,6 +48,7 @@ test("archives a PDF invoice and one repeat-safe backup row", async (t) => {
   assert.ok(invoiceText.includes(Buffer.from("850 km").toString("hex")));
   assert.ok(invoiceText.includes(Buffer.from("INR 40.00 / km").toString("hex")));
   assert.ok(invoiceText.includes(Buffer.from("INR 8,500.00").toString("hex")));
+  assert.ok(!invoiceText.includes(Buffer.from("157302000000575").toString("hex")));
   const filename = "TJ-2026-ABC123_2026-11-28 10;17.pdf";
   assert.equal(invoiceFilename(invoice), filename);
 
@@ -142,6 +143,13 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
     advanceAmount: 5000,
     carNumber: "KL 11 BB 8371",
     placeOfSupply: "Kerala",
+    bankName: "Test Bank",
+    bankAccountName: "Test Account",
+    bankAccountNumber: "1234567890",
+    bankBranch: "Test Branch",
+    bankIfsc: "TEST0001234",
+    upiId: "taj@example",
+    transactionId: "TESTUTR123",
     lineItems: [
       { description: "Rent a cab service (SAC 9966)", quantity: 4, unit: "Day", rate: 4950, amount: 19800 },
       { description: "Extra KM running", quantity: 273, unit: "KM", rate: 19.5, amount: 5323.5 },
@@ -155,6 +163,9 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
   assert.ok(pdfText.includes(Buffer.from("KL 11 BB 8371").toString("hex")));
   assert.ok(pdfText.includes(Buffer.from("Rent a cab").toString("hex")));
   assert.ok(pdfText.includes(Buffer.from("9966").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("taj@e").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("xample").toString("hex")));
+  assert.ok(pdfText.includes(Buffer.from("TESTUTR123").toString("hex")));
 
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(path.join(backupDir, "tour-bookings-backup.xlsx"));
@@ -162,4 +173,8 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
   assert.equal(sheet.rowCount, 2);
   assert.equal(sheet.getCell("L2").value, editedInvoice.grandTotal);
   assert.equal(sheet.getCell("N2").value, editedInvoice.grandTotal - editedInvoice.advanceAmount);
+  const upiColumn = sheet.getRow(1).values.indexOf("UPI ID");
+  assert.equal(sheet.getCell(2, upiColumn).value, editedInvoice.upiId);
+  const transactionColumn = sheet.getRow(1).values.indexOf("Payment / UPI transaction ID");
+  assert.equal(sheet.getCell(2, transactionColumn).value, editedInvoice.transactionId);
 });
