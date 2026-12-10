@@ -13,7 +13,7 @@ A Node.js tour-booking website with MongoDB booking requests, an admin workspace
    npm start
    ```
 
-4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Open `/admin` to sign in to the private travel team dashboard, review requests, and prepare or update invoices.
+4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Open `/admin` to sign in to the private travel team dashboard, review requests, prepare or update invoices, and create manual bills.
 
 When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. PDF filenames use the format `TJ-<booking-reference>_yyyy-mm-dd hh;mm.pdf`, with the saved generation time in India Standard Time. Customers can download the invoice for one hour after approval. After that, the booking record is removed from MongoDB by a TTL index, and the customer is asked to contact the travel team for the archived PDF. MongoDB's TTL monitor may take up to about a minute after the expiry time to remove the record.
 
@@ -27,6 +27,10 @@ When an invoice is approved, the app creates a professional PDF in the backup di
 The Blueprint uses Render's Starter web-service plan so the persistent disk can be attached; check current Render pricing before deploying.
 
 The admin token is sent over HTTPS as a bearer token and held only in the current browser tab's session storage. Do not share it with customers.
+
+## Manual bills
+
+The admin workspace offers two manual bill types: an RCM invoice with 5% GST added and then deducted from the provider's net receivable, or a regular invoice with 18% GST added. Select the bill type before generating; each PDF is archived in the backup directory and recorded in `tour-bookings-backup.xlsx`.
 
 ## Invoice template
 

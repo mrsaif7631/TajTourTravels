@@ -126,7 +126,7 @@ function createInvoiceBuffer(booking, invoice) {
       const totalWithGst = hasGst
         ? Number(invoice.grandTotal ?? (invoice.totalAmount + totalTax).toFixed(2))
         : invoice.totalAmount + totalTax;
-      const balanceDue = totalWithGst - invoice.advanceAmount;
+      const balanceDue = (hasGst ? totalWithGst : invoice.totalAmount) - invoice.advanceAmount;
       const tripDates = `${displayDate(booking.departureDate)}${booking.returnDate ? ` to ${displayDate(booking.returnDate)}` : ""}`;
       const distanceKm = Number.isFinite(Number(invoice.distanceKm)) ? Number(invoice.distanceKm) : null;
       const ratePerKm = Number.isFinite(Number(invoice.ratePerKm)) ? Number(invoice.ratePerKm) : null;
@@ -209,9 +209,9 @@ function createInvoiceBuffer(booking, invoice) {
           .lineWidth(0.7).strokeColor(colors.border).stroke();
       }
 
-      function drawDataRows(x, y, panelWidth, rows, labelWidth) {
+      function drawDataRows(x, y, panelWidth, rows, labelWidth, rowHeight = 17) {
         rows.forEach(([label, value], index) => {
-          const rowY = y + index * 17;
+          const rowY = y + index * rowHeight;
           write(label, x + 10, rowY, labelWidth, { color: colors.muted, size: 7.3, height: 10 });
           write(value, x + 12 + labelWidth, rowY, panelWidth - labelWidth - 24, {
             bold: label === "Name",
@@ -219,7 +219,7 @@ function createInvoiceBuffer(booking, invoice) {
             height: 10,
           });
           if (index < rows.length - 1) {
-            doc.moveTo(x + 10, rowY + 14).lineTo(x + panelWidth - 10, rowY + 14)
+            doc.moveTo(x + 10, rowY + rowHeight - 3).lineTo(x + panelWidth - 10, rowY + rowHeight - 3)
               .lineWidth(0.35).strokeColor(colors.border).stroke();
           }
         });
@@ -260,12 +260,21 @@ function createInvoiceBuffer(booking, invoice) {
       const journeyX = margin + partyWidth + partyGap;
       panel(margin, partyY, partyWidth, 101, "Bill to");
       panel(journeyX, partyY, partyWidth, 101, "Journey details");
-      drawDataRows(margin, partyY + 27, partyWidth, [
-        ["Name", booking.fullName],
-        ["Phone", booking.phone],
-        ["Email", booking.email || "—"],
-        ["Travelers", String(booking.travelers)],
-      ], 51);
+      const billToRows = booking.isManualBill
+        ? [
+          ["Name", booking.fullName],
+          ["Company", booking.companyName || "—"],
+          ["GSTIN", booking.customerGstin || "—"],
+          ["Address", booking.customerAddress || "—"],
+          ["Contact", [booking.phone, booking.email].filter(Boolean).join("  |  ") || "—"],
+        ]
+        : [
+          ["Name", booking.fullName],
+          ["Phone", booking.phone],
+          ["Email", booking.email || "—"],
+          ["Travelers", String(booking.travelers)],
+        ];
+      drawDataRows(margin, partyY + 27, partyWidth, billToRows, 51, booking.isManualBill ? 14 : 17);
       drawDataRows(journeyX, partyY + 27, partyWidth, [
         ["Route", `${booking.origin} to ${booking.destination}`],
         ["Travel dates", tripDates],

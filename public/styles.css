@@ -509,11 +509,11 @@ button { font: inherit; cursor: pointer; }
 .booking-form-heading { display: flex; justify-content: space-between; margin-bottom: 22px; padding-bottom: 15px; border-bottom: 1px solid #e3e5de; color: var(--home-green); font-size: 9px; letter-spacing: .16em; }
 .booking-form-heading span { color: var(--home-gold); font-size: 15px; }
 .journey-invoice-note { margin: -10px 0 16px; color: #78847c; font-size: 10px; line-height: 1.5; }
-.booking-form label, .admin-login label, .invoice-form label { display: block; margin-bottom: 15px; color: #526058; font-size: 10px; font-weight: 600; }
+.booking-form label, .admin-login label, .invoice-form label, .manual-bill-form label { display: block; margin-bottom: 15px; color: #526058; font-size: 10px; font-weight: 600; }
 .booking-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 .booking-form-row.three { grid-template-columns: 1fr 1fr .8fr; gap: 10px; }
 .field-optional { color: #99a19b; font-size: 9px; font-weight: 400; }
-.booking-form input, .booking-form select, .booking-form textarea, .admin-login input, .invoice-form input {
+.booking-form input, .booking-form select, .booking-form textarea, .admin-login input, .invoice-form input, .manual-bill-form input, .manual-bill-form textarea {
   width: 100%;
   margin-top: 7px;
   padding: 10px;
@@ -524,7 +524,7 @@ button { font: inherit; cursor: pointer; }
   background: #fffefa;
   font: 400 11px "DM Sans", sans-serif;
 }
-.booking-form input:focus, .booking-form select:focus, .booking-form textarea:focus, .admin-login input:focus, .invoice-form input:focus { border-color: #9cae9f; }
+.booking-form input:focus, .booking-form select:focus, .booking-form textarea:focus, .admin-login input:focus, .invoice-form input:focus, .manual-bill-form input:focus, .manual-bill-form textarea:focus { border-color: #9cae9f; }
 .booking-form textarea { resize: vertical; }
 .booking-form-bottom { display: flex; align-items: center; gap: 14px; }
 .booking-form-bottom button, .admin-login > button, .invoice-form > button {
@@ -624,6 +624,36 @@ button { font: inherit; cursor: pointer; }
 .invoice-extra-row { display: grid; grid-template-columns: 2fr .7fr .8fr 1fr auto; gap: 8px; }
 .invoice-extra-row input { min-width: 0; width: 100%; padding: 9px; border: 1px solid #e3e7df; color: #1d2925; background: #fffefa; font: 400 11px "DM Sans", sans-serif; }
 .invoice-extra-row button, .invoice-add-item { min-height: 36px; padding: 0 10px; border: 1px solid #d5e0d7; color: var(--home-green); background: #edf3ee; font-size: 10px; }
+.manual-bills-section { margin: 0 0 40px; padding: 20px; border: 1px solid #e3e5de; background: #fffefa; }
+.manual-bills-section .admin-booking-toolbar { margin-bottom: 18px; }
+.manual-bill-form { display: grid; gap: 14px; }
+.manual-bill-form fieldset { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; margin: 0; padding: 12px; border: 1px solid #e3e8e1; }
+.manual-bill-form legend { padding: 0 6px; color: var(--home-green); font-size: 11px; font-weight: 700; }
+.manual-bill-type-options { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.manual-bill-type-options label { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px; border: 1px solid #e3e8e1; background: #fff; cursor: pointer; }
+.manual-bill-type-options label.selected { border-color: #9cae9f; background: #f3f6f2; }
+.manual-bill-type-options input { width: auto; min-height: 0; margin: 3px 0 0; accent-color: var(--home-green); }
+.manual-bill-type-options span { display: grid; gap: 5px; }
+.manual-bill-type-options strong { color: var(--home-green); font-size: 11px; }
+.manual-bill-type-options small { color: #758179; font-size: 10px; font-weight: 400; line-height: 1.5; }
+.manual-bill-form label { min-width: 0; margin-bottom: 10px; }
+.manual-bill-form input, .manual-bill-form textarea { display: block; width: 100%; min-width: 0; min-height: 38px; margin: 6px 0 0; padding: 9px; border: 1px solid #e3e7df; outline: none; color: #1d2925; background: #fff; font: 400 11px "DM Sans", sans-serif; }
+.manual-bill-form textarea { resize: vertical; }
+.manual-bill-form .manual-wide-field { grid-column: 1 / -1; }
+.manual-field-help { grid-column: 1 / -1; margin: 0 0 10px; color: #758179; font-size: 10px; }
+.manual-bill-items { grid-column: 1 / -1; display: grid; gap: 8px; }
+.manual-bill-item { display: grid; grid-template-columns: 2fr .7fr .8fr 1fr auto; gap: 8px; }
+.manual-bill-item input { margin: 0; }
+.manual-bill-item button { min-height: 38px; padding: 0 10px; border: 1px solid #d5e0d7; color: var(--home-green); background: #edf3ee; font-size: 10px; }
+.manual-bill-form #manual-add-item { grid-column: 1 / -1; justify-self: start; }
+.manual-bill-actions { position: sticky; bottom: 10px; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid #d9e2d9; background: #fffefa; box-shadow: 0 5px 18px #183a2d18; }
+.manual-bill-actions > p { grid-column: 1 / -1; margin: 0; color: #a63d30; font-size: 11px; }
+.manual-bill-actions > .invoice-preview { grid-column: 1; margin: 0; padding: 9px 11px; border-left: 3px solid #c99a58; color: var(--home-green); background: #f3f6f2; font-size: 10px; font-weight: 600; }
+.manual-bill-actions > button { grid-column: 2; grid-row: 1; min-height: 44px; padding: 0 16px; border: 0; color: #fff; background: var(--home-green); font-size: 11px; font-weight: 700; cursor: pointer; }
+.manual-bill-actions > button:disabled, .manual-bill-form button:disabled { opacity: .6; cursor: not-allowed; }
+.manual-bill-actions > button:hover { background: #102e29; }
+.manual-bill-downloads { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
+.manual-bill-downloads a { color: var(--home-green); font-size: 11px; font-weight: 700; }
 [hidden] { display: none !important; }
 
 @media (max-width: 760px) {
@@ -646,6 +676,13 @@ button { font: inherit; cursor: pointer; }
   .invoice-actions > .invoice-preview, .invoice-actions > button { width: 100%; }
   .invoice-extra-row { grid-template-columns: 1fr 1fr; }
   .invoice-extra-row input:first-child { grid-column: 1 / -1; }
+  .manual-bills-section { padding: 14px; }
+  .manual-bill-form fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual-bill-type-options { grid-template-columns: 1fr; }
+  .manual-bill-item { grid-template-columns: 1fr 1fr; }
+  .manual-bill-item input:first-child { grid-column: 1 / -1; }
+  .manual-bill-actions { grid-template-columns: 1fr; }
+  .manual-bill-actions > .invoice-preview, .manual-bill-actions > button { grid-column: 1; grid-row: auto; width: 100%; }
   .home-hero h1 { font-size: clamp(42px, 10vw, 64px); }
   .home-intro { padding: 70px 0 62px; grid-template-columns: 1fr; gap: 18px; }
   .home-journeys { padding-bottom: 72px; }

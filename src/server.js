@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const { archiveInvoice, invoiceFilename } = require("./billing");
 const { calculateRoadDistance } = require("./distance");
 const { calculateInvoicePricing } = require("./invoice-pricing");
+const { validateManualBill } = require("./manual-billing");
 const { INVOICE_RETENTION_MS, invoiceExpiresAt, isInvoiceExpired } = require("./invoice-retention");
 
 const app = express();
@@ -235,6 +236,87 @@ app.get("/api/admin/bookings", requireAdmin, async (req, res, next) => {
       .limit(200)
       .lean();
     return res.json({ bookings });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post("/api/admin/manual-bills", requireAdmin, async (req, res, next) => {
+  const { bill, errors } = validateManualBill(req.body || {});
+  if (errors.length) return res.status(400).json({ error: errors.join(" ") });
+
+  const generatedAt = new Date();
+  const datePart = bill.invoiceDate.replace(/-/g, "");
+  const manualReference = `MB-${datePart}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const baseBooking = {
+    fullName: bill.customerName,
+    companyName: bill.companyName,
+    customerGstin: bill.customerGstin,
+    customerAddress: bill.customerAddress,
+    phone: bill.phone,
+    email: bill.email,
+    origin: bill.origin,
+    destination: bill.destination,
+    departureDate: bill.departureDate,
+    returnDate: bill.returnDate,
+    travelers: 1,
+    packageType: bill.packageType,
+    notes: "",
+    isManualBill: true,
+  };
+  const commonInvoice = {
+    invoiceDate: bill.invoiceDate,
+    generatedAt,
+    totalAmount: bill.subtotal,
+    advanceAmount: bill.advanceAmount,
+    distanceFare: bill.subtotal,
+    tollCharges: 0,
+    roundTrip: false,
+    carNumber: bill.carNumber,
+    placeOfSupply: bill.placeOfSupply || bill.destination,
+    bankName: bill.bankName,
+    bankAccountName: bill.bankAccountName,
+    bankAccountNumber: bill.bankAccountNumber,
+    bankBranch: bill.bankBranch,
+    bankIfsc: bill.bankIfsc,
+    upiId: bill.upiId,
+    transactionId: bill.transactionId,
+    lineItems: bill.lineItems,
+  };
+  const document = bill.billType === "rcm"
+    ? {
+      type: "RCM 5%",
+      bookingCode: `${manualReference}-RCM`,
+      invoice: {
+        ...commonInvoice,
+        invoiceNo: `${manualReference}-RCM`,
+        gstAmount: bill.rcmGstAmount,
+        grandTotal: bill.rcmGrossTotal,
+      },
+    }
+    : {
+      type: "GST 18%",
+      bookingCode: `${manualReference}-GST18`,
+      invoice: {
+        ...commonInvoice,
+        invoiceNo: `${manualReference}-GST18`,
+        gstRate: 18,
+        gstAmount: bill.regularGstAmount,
+        grandTotal: bill.regularGrandTotal,
+      },
+    };
+
+  try {
+    const booking = { ...baseBooking, bookingCode: document.bookingCode };
+    const pdf = await archiveInvoice(booking, document.invoice, backupDir);
+    return res.json({
+      reference: manualReference,
+      bill: {
+        type: document.type,
+        filename: invoiceFilename(document.invoice),
+        pdf: pdf.toString("base64"),
+      },
+    });
   } catch (error) {
     return next(error);
   }

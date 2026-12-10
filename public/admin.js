@@ -7,10 +7,21 @@ const adminActions = document.querySelector("#admin-page-actions");
 const adminBookings = document.querySelector("#admin-bookings");
 const bookingFilter = document.querySelector("#booking-filter");
 const bookingSearch = document.querySelector("#booking-search");
+const manualBillForm = document.querySelector("#manual-bill-form");
+const manualBillItems = document.querySelector("#manual-bill-items");
+const manualBillPreview = document.querySelector("#manual-bill-preview");
+const manualBillStatus = document.querySelector("#manual-bill-status");
+const manualBillDownloads = document.querySelector("#manual-bill-downloads");
+const manualBillSubmit = document.querySelector("#manual-bill-submit");
 const adminTokenKey = "taj-admin-token";
 let allBookings = [];
+let manualBillObjectUrls = [];
 
 document.querySelector("#admin-year").textContent = new Date().getFullYear();
+const localToday = new Date();
+const localDateValue = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, "0")}-${String(localToday.getDate()).padStart(2, "0")}`;
+manualBillForm.elements.invoiceDate.value = localDateValue;
+manualBillForm.elements.departureDate.value = localDateValue;
 
 function downloadFilename(response, fallback) {
   const disposition = response.headers.get("Content-Disposition") || "";
@@ -27,6 +38,167 @@ function adminFetch(url, options = {}) {
     },
   });
 }
+
+function addBillDownload(filename, base64, type) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.textContent = `Download ${type} bill`;
+  manualBillObjectUrls.push(url);
+  manualBillDownloads.append(link);
+}
+
+function addManualBillItem(item = {}) {
+  const row = document.createElement("div");
+  row.className = "manual-bill-item";
+  const description = document.createElement("input");
+  description.maxLength = 100;
+  description.placeholder = "Description (e.g. Rent a cab service)";
+  description.value = item.description || "";
+  description.setAttribute("aria-label", "Service description");
+  const quantity = document.createElement("input");
+  quantity.type = "number";
+  quantity.min = "0.01";
+  quantity.max = "20000";
+  quantity.step = "0.01";
+  quantity.placeholder = "Qty";
+  quantity.value = item.quantity ?? "1";
+  quantity.setAttribute("aria-label", "Quantity");
+  const unit = document.createElement("input");
+  unit.maxLength = 20;
+  unit.placeholder = "Unit";
+  unit.value = item.unit || "Trip";
+  unit.setAttribute("aria-label", "Unit");
+  const rate = document.createElement("input");
+  rate.type = "number";
+  rate.min = "0";
+  rate.max = "1000000";
+  rate.step = "0.01";
+  rate.placeholder = "Rate (₹)";
+  rate.value = item.rate ?? "";
+  rate.setAttribute("aria-label", "Rate");
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = "Remove";
+  remove.addEventListener("click", () => {
+    row.remove();
+    updateManualBillPreview();
+  });
+  for (const input of [description, quantity, unit, rate]) {
+    input.addEventListener("input", updateManualBillPreview);
+  }
+  row.append(description, quantity, unit, rate, remove);
+  manualBillItems.append(row);
+  updateManualBillPreview();
+}
+
+function updateManualBillPreview() {
+  const rows = Array.from(manualBillItems.children);
+  const billType = manualBillForm.elements.billType.value;
+  document.querySelector("#manual-add-item").disabled = rows.length >= 5;
+  let subtotal = 0;
+  for (const row of rows) {
+    const [description, quantity, , rate] = Array.from(row.querySelectorAll("input"));
+    if (!description.value && !rate.value) continue;
+    const qty = Number(quantity.value);
+    const price = Number(rate.value);
+    if (!description.value.trim() || !Number.isFinite(qty) || qty <= 0 ||
+      !Number.isFinite(price) || price < 0) {
+      manualBillPreview.textContent = "Complete each service description, quantity and rate.";
+      manualBillSubmit.disabled = true;
+      return;
+    }
+    subtotal += qty * price;
+  }
+  subtotal = Math.round((subtotal + Number.EPSILON) * 100) / 100;
+  const advance = Number(manualBillForm.elements.advanceAmount.value);
+  if (subtotal < 1) {
+    manualBillPreview.textContent = "Add a service item to see the selected bill total.";
+    manualBillSubmit.disabled = true;
+    return;
+  }
+  if (!Number.isFinite(advance) || advance < 0 || advance > subtotal) {
+    manualBillPreview.textContent = "Advance must be between ₹0 and the service subtotal.";
+    manualBillSubmit.disabled = true;
+    return;
+  }
+  const format = (amount) => amount.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const rcmTax = Math.round((subtotal * 0.05 + Number.EPSILON) * 100) / 100;
+  const gstTax = Math.round((subtotal * 0.18 + Number.EPSILON) * 100) / 100;
+  if (billType === "rcm") {
+    manualBillPreview.textContent =
+      `Taxable ₹${format(subtotal)} · RCM GST 5% ₹${format(rcmTax)} (added, then deducted; provider net ₹${format(subtotal)}).`;
+  } else {
+    manualBillPreview.textContent =
+      `Taxable ₹${format(subtotal)} · GST 18% ₹${format(gstTax)} · bill total ₹${format(subtotal + gstTax)}.`;
+  }
+  manualBillSubmit.textContent = billType === "rcm" ? "Generate RCM 5% bill" : "Generate GST 18% bill";
+  manualBillSubmit.disabled = subtotal > 100000000;
+}
+
+manualBillForm.addEventListener("input", (event) => {
+  if (event.target.name === "advanceAmount") updateManualBillPreview();
+});
+manualBillForm.addEventListener("change", (event) => {
+  if (event.target.name !== "billType") return;
+  for (const label of manualBillForm.querySelectorAll(".manual-bill-type-options label")) {
+    label.classList.toggle("selected", label.contains(event.target));
+  }
+  updateManualBillPreview();
+});
+document.querySelector("#manual-add-item").addEventListener("click", () => {
+  if (manualBillItems.children.length < 5) addManualBillItem();
+});
+addManualBillItem();
+
+manualBillForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  manualBillStatus.textContent = "";
+  manualBillStatus.className = "";
+  manualBillSubmit.disabled = true;
+  try {
+    const formData = new FormData(manualBillForm);
+    const lineItems = Array.from(manualBillItems.children).flatMap((row) => {
+      const [description, quantity, unit, rate] = Array.from(row.querySelectorAll("input"));
+      if (!description.value && !rate.value) return [];
+      return [{
+        description: description.value,
+        quantity: Number(quantity.value),
+        unit: unit.value,
+        rate: Number(rate.value),
+      }];
+    });
+    const response = await adminFetch("/api/admin/manual-bills", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...Object.fromEntries(formData.entries()),
+        advanceAmount: Number(formData.get("advanceAmount")),
+        lineItems,
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Manual bill generation failed.");
+    for (const url of manualBillObjectUrls) URL.revokeObjectURL(url);
+    manualBillObjectUrls = [];
+    manualBillDownloads.replaceChildren();
+    addBillDownload(result.bill.filename, result.bill.pdf, result.bill.type);
+    manualBillStatus.textContent = `${result.bill.type} bill ${result.reference} was generated and archived.`;
+    manualBillStatus.className = "success";
+  } catch (error) {
+    manualBillStatus.textContent = error.message || "Unable to generate the manual bills.";
+    manualBillStatus.className = "error";
+  } finally {
+    updateManualBillPreview();
+  }
+});
 
 function addText(parent, tag, text, className) {
   const element = document.createElement(tag);
@@ -436,6 +608,9 @@ document.querySelector("#refresh-bookings").addEventListener("click", async (eve
 document.querySelector("#admin-sign-out").addEventListener("click", () => {
   sessionStorage.removeItem(adminTokenKey);
   allBookings = [];
+  for (const url of manualBillObjectUrls) URL.revokeObjectURL(url);
+  manualBillObjectUrls = [];
+  manualBillDownloads.replaceChildren();
   adminBookings.replaceChildren();
   adminMessage.textContent = "";
   showLogin("You have signed out.");
