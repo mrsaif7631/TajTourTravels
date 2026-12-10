@@ -67,36 +67,68 @@
         <div class="home-planning-copy">
           <span class="home-eyebrow dark">YOUR NEXT CHAPTER</span>
           <h2>Tell us what<br>you’re <em>dreaming of.</em></h2>
-          <p>Share a few details and our travel team will be in touch to shape a trip around you. No pressure, just a good place to start.</p>
+          <p>Share your trip basics first. Our travel team can add the itinerary and charges, then approve and share the bill for you to review.</p>
           <a href="/invoice.html" class="sample-invoice-link">View the sample tax invoice ↗</a>
         </div>
         <form class="booking-form" id="booking-form">
-          <div class="booking-form-heading"><strong>YOUR JOURNEY DETAILS</strong><span>✳</span></div>
-          <p class="journey-invoice-note">We’ll use these trip details on your approved invoice and calculate road kilometers from the cities you enter.</p>
-          <div class="booking-form-row">
-            <label>Your name<input name="fullName" autocomplete="name" placeholder="How should we address you?" required maxlength="100"></label>
-            <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 00000 00000" required maxlength="30"></label>
+          <div class="booking-progress">
+            <span id="booking-step-label">Step 1 of 2 · Contact and journey</span>
+            <span class="booking-progress-track"><span id="booking-progress-fill"></span></span>
           </div>
-          <label>Email address <span class="field-optional">(optional)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="150"></label>
-          <div class="booking-form-row">
-            <label>Journey from<input name="origin" placeholder="City and state, e.g. Bhopal, Madhya Pradesh" required maxlength="100"></label>
-            <label>Journey to<input name="destination" placeholder="City and state, e.g. Jaipur, Rajasthan" required maxlength="100"></label>
-          </div>
-          <div class="booking-form-row three">
-            <label>Journey starts<input name="departureDate" type="date" required></label>
-            <label>Journey ends <span class="field-optional">(optional)</span><input name="returnDate" type="date"></label>
-            <label>Travelers<select name="travelers" required>
-              <option value="1">1 traveler</option><option value="2" selected>2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option><option value="9">9 travelers</option><option value="10">10 travelers</option>
-            </select></label>
-          </div>
-          <label>What kind of trip feels right?
-            <select name="packageType" required>
-              <option value="" disabled selected>Choose a travel style</option>
-              <option>Royal &amp; heritage</option><option>Mountains &amp; nature</option><option>Coastal escape</option><option>Family holiday</option><option>Spiritual journey</option><option>Something else</option>
-            </select>
-          </label>
-          <label>Anything else we should know? <span class="field-optional">(optional)</span><textarea name="notes" rows="3" placeholder="A special occasion, a place you love, or anything you'd like us to keep in mind." maxlength="1000"></textarea></label>
-          <div class="booking-form-bottom"><button type="submit">Send my trip request <span>→</span></button><span>Just a request — no payment needed.</span></div>
+          <section class="booking-step" id="booking-step-1" aria-labelledby="booking-step-one-title">
+            <div class="booking-form-heading"><strong id="booking-step-one-title">CONTACT AND JOURNEY</strong><span>01</span></div>
+            <p class="journey-invoice-note">Start with the best way to reach you and where you’d like to go. We’ll use these trip details on your approved bill.</p>
+            <div class="booking-form-row">
+              <label>Your name<input name="fullName" autocomplete="name" placeholder="How should we address you?" required maxlength="100"></label>
+              <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 00000 00000" required maxlength="30"></label>
+            </div>
+            <label>Email address <span class="field-optional">(optional)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="150"></label>
+            <div class="booking-form-row">
+              <label>Journey from<input name="origin" autocomplete="address-level2" placeholder="City and state, e.g. Bhopal, Madhya Pradesh" required maxlength="100"></label>
+              <label>Journey to<input name="destination" placeholder="City and state, e.g. Jaipur, Rajasthan" required maxlength="100"></label>
+            </div>
+            <div class="booking-form-row three">
+              <label>Journey starts<input name="departureDate" type="date" required></label>
+              <label>Journey ends <span class="field-optional">(optional)</span><input name="returnDate" type="date"></label>
+              <label>Travelers<select name="travelers" required>
+                <option value="1">1 traveler</option><option value="2" selected>2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option><option value="9">9 travelers</option><option value="10">10 travelers</option>
+              </select></label>
+            </div>
+            <div class="booking-step-controls">
+              <span>Step 1 of 2</span>
+              <button type="button" id="booking-next">Next: trip preferences →</button>
+            </div>
+          </section>
+          <section class="booking-step" id="booking-step-2" aria-labelledby="booking-step-two-title" hidden>
+            <div class="booking-form-heading"><strong id="booking-step-two-title">TRIP PREFERENCES</strong><span>02</span></div>
+            <p class="journey-invoice-note">Choose a travel style and share anything that would help us plan. The team will confirm the itinerary and charges with you.</p>
+            <label>What kind of trip feels right?
+              <select name="packageType" required>
+                <option value="" disabled selected>Choose a travel style</option>
+                <option>Royal &amp; heritage</option><option>Mountains &amp; nature</option><option>Coastal escape</option><option>Family holiday</option><option>Spiritual journey</option><option>Something else</option>
+              </select>
+            </label>
+            <fieldset class="booking-bill-type">
+              <legend>Who should the bill be made out to?</legend>
+              <div class="booking-bill-type-options">
+                <label><input type="radio" name="customerType" value="individual" checked> Me, as an individual</label>
+                <label><input type="radio" name="customerType" value="business"> A company or organization</label>
+              </div>
+            </fieldset>
+            <p class="booking-billing-help">For a company bill, enter the legal company name, GSTIN, and billing address exactly as they should appear on the bill. The travel team will confirm the final bill type and charges.</p>
+            <div class="booking-business-fields" id="booking-business-fields" hidden>
+              <label>Legal company / organization name<input name="companyName" maxlength="150" autocomplete="organization"></label>
+              <label>Company GSTIN<input name="customerGstin" maxlength="15" autocomplete="off" placeholder="15-character GSTIN" pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z]Z[0-9A-Za-z]" title="Enter a valid 15-character GSTIN"></label>
+            </div>
+            <label>Billing address <span class="field-optional" id="billing-address-requirement">(optional)</span><textarea name="customerAddress" rows="2" maxlength="500" autocomplete="street-address" placeholder="Street, city, state, and PIN code"></textarea></label>
+            <label>Place of service <span class="field-optional">(optional)</span><input name="placeOfService" maxlength="100" placeholder="City or state, if known"></label>
+            <label>Anything else we should know? <span class="field-optional">(optional)</span><textarea name="notes" rows="4" placeholder="A special occasion, places you’d like to visit, or other requests." maxlength="1000"></textarea></label>
+            <p class="booking-review" id="booking-review"></p>
+            <div class="booking-step-controls booking-final-controls">
+              <button type="button" class="booking-back-button" id="booking-back">← Back</button>
+              <div class="booking-form-bottom"><button type="submit">Send my trip request <span>→</span></button><span>No payment needed to send a request.</span></div>
+            </div>
+          </section>
           <p class="booking-message" id="booking-message" role="status" aria-live="polite"></p>
         </form>
       </section>
@@ -105,7 +137,7 @@
         <div>
           <span class="home-eyebrow dark">AFTER APPROVAL</span>
           <h2>Download your invoice</h2>
-          <p>Download your tax invoice using your booking reference and phone number within 1 hour of approval. After that, contact the travel team to get a copy.</p>
+          <p>When your bill is approved, the travel team will share a private download link. Enter the phone number used for your request to download it within 1 hour of approval.</p>
         </div>
         <form id="invoice-download-form">
           <label>Booking reference<input name="bookingCode" autocomplete="off" placeholder="TJ-2026-XXXXXXXXXXXXXXXX" required maxlength="50"></label>

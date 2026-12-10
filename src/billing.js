@@ -260,7 +260,8 @@ function createInvoiceBuffer(booking, invoice) {
       const journeyX = margin + partyWidth + partyGap;
       panel(margin, partyY, partyWidth, 101, "Bill to");
       panel(journeyX, partyY, partyWidth, 101, "Journey details");
-      const billToRows = booking.isManualBill
+      const hasBusinessBillingDetails = booking.isManualBill || booking.customerType === "business";
+      const billToRows = hasBusinessBillingDetails
         ? [
           ["Name", booking.fullName],
           ["Company", booking.companyName || "—"],
@@ -268,13 +269,21 @@ function createInvoiceBuffer(booking, invoice) {
           ["Address", booking.customerAddress || "—"],
           ["Contact", [booking.phone, booking.email].filter(Boolean).join("  |  ") || "—"],
         ]
+        : booking.customerAddress
+          ? [
+            ["Name", booking.fullName],
+            ["Address", booking.customerAddress],
+            ["Phone", booking.phone],
+            ["Email", booking.email || "—"],
+            ["Travelers", String(booking.travelers)],
+          ]
         : [
           ["Name", booking.fullName],
           ["Phone", booking.phone],
           ["Email", booking.email || "—"],
           ["Travelers", String(booking.travelers)],
         ];
-      drawDataRows(margin, partyY + 27, partyWidth, billToRows, 51, booking.isManualBill ? 14 : 17);
+      drawDataRows(margin, partyY + 27, partyWidth, billToRows, 51, hasBusinessBillingDetails || booking.customerAddress ? 14 : 17);
       drawDataRows(journeyX, partyY + 27, partyWidth, [
         ["Route", `${booking.origin} to ${booking.destination}`],
         ["Travel dates", tripDates],
@@ -627,7 +636,26 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
     }
     pricingColumnIndexes[key] = columnIndex;
   }
-  if (addedPricingHeaders) styleHeader(sheet.getRow(1));
+  const customerColumns = [
+    ["Customer type", "customerType", 18],
+    ["Company name", "companyName", 30],
+    ["Customer GSTIN", "customerGstin", 20],
+    ["Customer billing address", "customerAddress", 60],
+    ["Customer place of service", "placeOfService", 24],
+  ];
+  const customerColumnIndexes = {};
+  let addedCustomerHeaders = false;
+  for (const [header, key, columnWidth] of customerColumns) {
+    let columnIndex = sheet.getRow(1).values.indexOf(header);
+    if (columnIndex < 1) {
+      columnIndex = sheet.columnCount + 1;
+      sheet.getCell(1, columnIndex).value = header;
+      sheet.getColumn(columnIndex).width = columnWidth;
+      addedCustomerHeaders = true;
+    }
+    customerColumnIndexes[key] = columnIndex;
+  }
+  if (addedPricingHeaders || addedCustomerHeaders) styleHeader(sheet.getRow(1));
   const archivedRowIndex = sheet.getColumn(1).values.findIndex(
     (value, index) => index > 1 && value === booking.bookingCode,
   );
@@ -667,6 +695,9 @@ async function appendBackupRowUnlocked(booking, invoice, backupDir) {
       ? JSON.stringify(invoice.lineItems || [])
       : invoice[key];
     row.getCell(columnIndex).value = value;
+  }
+  for (const [key, columnIndex] of Object.entries(customerColumnIndexes)) {
+    row.getCell(columnIndex).value = booking[key] || "";
   }
   await writeAtomically(backupPath, await workbook.xlsx.writeBuffer());
 }

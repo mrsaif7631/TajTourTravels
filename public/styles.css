@@ -506,9 +506,28 @@ button { font: inherit; cursor: pointer; }
 .invoice-download form > p { grid-column: 1 / -1; min-height: 16px; margin: 0; color: var(--home-green); font-size: 11px; }
 .invoice-download form > p:empty { display: none; }
 .booking-form { padding: 30px 34px 25px; border: 1px solid #e3e5de; background: #fffefa; }
+.booking-progress { display: grid; gap: 8px; margin-bottom: 22px; color: #64736a; font-size: 10px; font-weight: 600; }
+.booking-progress-track { height: 4px; overflow: hidden; background: #e7ece7; }
+.booking-progress-track > span { width: 50%; height: 100%; display: block; background: var(--home-gold); transition: width .2s ease; }
+.booking-progress-track > span.complete { width: 100%; }
 .booking-form-heading { display: flex; justify-content: space-between; margin-bottom: 22px; padding-bottom: 15px; border-bottom: 1px solid #e3e5de; color: var(--home-green); font-size: 9px; letter-spacing: .16em; }
 .booking-form-heading span { color: var(--home-gold); font-size: 15px; }
 .journey-invoice-note { margin: -10px 0 16px; color: #78847c; font-size: 10px; line-height: 1.5; }
+.booking-step-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.booking-step-controls > span { color: #879189; font-size: 9px; }
+.booking-step-controls > button, .booking-back-button { min-height: 40px; padding: 0 15px; border: 1px solid #d5e0d7; color: var(--home-green); background: #edf3ee; font: 700 10px "DM Sans", sans-serif; cursor: pointer; }
+.booking-step-controls > button:hover { background: #e2ebe4; }
+.booking-final-controls { align-items: end; }
+.booking-review { margin: 8px 0 18px; padding: 12px; border-left: 3px solid var(--home-gold); color: #536159; background: #f3f6f2; font-size: 10px; line-height: 1.6; }
+.booking-final-controls .booking-form-bottom { flex-wrap: wrap; justify-content: end; }
+.booking-final-controls .booking-back-button { margin-right: auto; }
+.booking-bill-type { margin: 0 0 12px; padding: 12px; border: 1px solid #e3e7df; }
+.booking-bill-type legend { padding: 0 5px; color: var(--home-green); font-size: 10px; font-weight: 700; }
+.booking-bill-type-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.booking-bill-type-options label { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+.booking-bill-type-options input { width: auto; margin: 0; padding: 0; accent-color: var(--home-green); }
+.booking-billing-help { margin: 0 0 12px; color: #78847c; font-size: 10px; line-height: 1.6; }
+.booking-business-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 .booking-form label, .admin-login label, .invoice-form label, .manual-bill-form label { display: block; margin-bottom: 15px; color: #526058; font-size: 10px; font-weight: 600; }
 .booking-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 .booking-form-row.three { grid-template-columns: 1fr 1fr .8fr; gap: 10px; }
@@ -604,6 +623,13 @@ button { font: inherit; cursor: pointer; }
 .booking-card-title .pending-badge { margin-left: auto; padding: 4px 7px; color: #936c2d; background: #f8f0df; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
 .booking-card-title .booking-reference { color: #9a7a4e; }
 .booking-card > p { margin: 8px 0; color: #69756e; font-size: 11px; line-height: 1.6; }
+.booking-share-button { margin: 8px 0; }
+.booking-share-panel { margin: 0 0 12px; padding: 12px; border: 1px solid #dfe6df; background: #f7f9f6; }
+.booking-share-panel > p { margin: 0 0 9px; color: #69756e; font-size: 10px; line-height: 1.6; }
+.booking-share-panel > p:last-child { margin: 8px 0 0; }
+.booking-share-controls { display: flex; align-items: center; gap: 8px; }
+.booking-share-controls input { flex: 1; min-width: 0; min-height: 36px; padding: 8px; border: 1px solid #dfe6df; color: #334139; background: #fff; font: 400 10px "DM Sans", sans-serif; }
+.booking-share-controls a { color: var(--home-green); font-size: 10px; font-weight: 600; white-space: nowrap; }
 .invoice-form { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); align-items: end; gap: 12px; margin-top: 14px; padding-top: 13px; border-top: 1px solid #e3e5de; }
 .invoice-form label { min-width: 0; margin: 0; }
 .invoice-form input { display: block; }
@@ -693,6 +719,10 @@ button { font: inherit; cursor: pointer; }
   .home-planning-copy { padding-top: 0; }
   .invoice-download { width: 88%; margin-bottom: 70px; padding: 25px 20px; grid-template-columns: 1fr; gap: 22px; }
   .booking-form { padding: 24px 19px; }
+  .booking-final-controls { align-items: stretch; flex-direction: column; }
+  .booking-final-controls .booking-form-bottom { align-items: stretch; }
+  .booking-share-controls { align-items: stretch; flex-direction: column; }
+  .booking-share-controls a { padding: 7px 0; }
   .home-footer { padding: 23px 6%; flex-wrap: wrap; }
   .home-footer > span { display: none; }
 }
@@ -704,6 +734,7 @@ button { font: inherit; cursor: pointer; }
   .home-section-heading { align-items: start; gap: 12px; }
   .home-section-heading > a { max-width: 100px; text-align: right; line-height: 1.5; }
   .booking-form-row, .booking-form-row.three { grid-template-columns: 1fr; gap: 0; }
+  .booking-bill-type-options, .booking-business-fields { grid-template-columns: 1fr; }
   .booking-form-bottom { align-items: start; flex-direction: column; gap: 9px; }
   .home-footer { justify-content: space-between; }
   .home-footer > small { flex-basis: 100%; }

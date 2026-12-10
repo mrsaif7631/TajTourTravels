@@ -13,9 +13,11 @@ A Node.js tour-booking website with MongoDB booking requests, an admin workspace
    npm start
    ```
 
-4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Open `/admin` to sign in to the private travel team dashboard, review requests, prepare or update invoices, and create manual bills.
+4. Open `http://localhost:3000`. Booking requests are stored in MongoDB. Customers submit trip requests through a guided two-step form. Open `/admin` to sign in to the private travel team dashboard, review requests, prepare or update invoices, create manual bills, and share approved-bill links with customers.
 
-When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. PDF filenames use the format `TJ-<booking-reference>_yyyy-mm-dd hh;mm.pdf`, with the saved generation time in India Standard Time. Customers can download the invoice for one hour after approval. After that, the booking record is removed from MongoDB by a TTL index, and the customer is asked to contact the travel team for the archived PDF. MongoDB's TTL monitor may take up to about a minute after the expiry time to remove the record.
+When an invoice is approved, the app creates a professional PDF in the backup directory and appends booking and payment details to the internal `tour-bookings-backup.xlsx` ledger. PDF filenames use the format `TJ-<booking-reference>_yyyy-mm-dd hh;mm.pdf`, with the saved generation time in India Standard Time. The admin can share a private customer page link; the customer must also enter the phone number used for the request. Customers can download the invoice for one hour after approval. After that, the booking record is removed from MongoDB by a TTL index, and the customer is asked to contact the travel team for the archived PDF. MongoDB's TTL monitor may take up to about a minute after the expiry time to remove the record.
+
+The customer request form collects trip, contact, and billing details. Customers may request an individual bill or provide a company name, GSTIN, and billing address; the travel team confirms the final tax treatment and service details before approving the bill.
 
 ## Deploy to Render
 

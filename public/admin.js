@@ -225,6 +225,69 @@ function renderBooking(booking) {
   addText(card, "p", `${booking.origin} → ${booking.destination} · ${booking.departureDate}${booking.returnDate ? ` to ${booking.returnDate}` : ""}`);
   addText(card, "p", `${booking.phone}${booking.email ? ` · ${booking.email}` : ""} · ${booking.travelers} traveler(s)`);
   addText(card, "p", `Trip style: ${booking.packageType}${booking.notes ? ` · ${booking.notes}` : ""}`);
+  if (booking.customerType === "business") {
+    addText(card, "p", `Bill to: ${booking.companyName} · GSTIN: ${booking.customerGstin}`);
+    addText(card, "p", `Billing address: ${booking.customerAddress}`);
+    if (booking.placeOfService) addText(card, "p", `Customer place of service: ${booking.placeOfService}`);
+  }
+
+  if (booking.invoice) {
+    const shareButton = document.createElement("button");
+    shareButton.type = "button";
+    shareButton.className = "admin-secondary-button booking-share-button";
+    shareButton.textContent = "Share approved bill";
+    const sharePanel = document.createElement("div");
+    sharePanel.className = "booking-share-panel";
+    sharePanel.hidden = true;
+    addText(
+      sharePanel,
+      "p",
+      "Share this private link with the customer. They must enter the phone number used for the booking; the bill is available for 1 hour after approval.",
+    );
+    const downloadUrl = new URL("/", window.location.origin);
+    downloadUrl.searchParams.set("bookingCode", booking.bookingCode);
+    downloadUrl.hash = "download-invoice";
+    const linkInput = document.createElement("input");
+    linkInput.type = "url";
+    linkInput.readOnly = true;
+    linkInput.value = downloadUrl.toString();
+    linkInput.setAttribute("aria-label", "Private customer bill download link");
+    const copyLink = document.createElement("button");
+    copyLink.type = "button";
+    copyLink.className = "admin-secondary-button";
+    copyLink.textContent = "Copy link";
+    const shareStatus = addText(sharePanel, "p", "");
+    shareStatus.setAttribute("role", "status");
+    copyLink.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(downloadUrl.toString());
+        shareStatus.textContent = "Customer link copied.";
+        shareStatus.className = "success";
+      } catch {
+        linkInput.focus();
+        linkInput.select();
+        shareStatus.textContent = "Copy is unavailable here. The link is selected so you can copy it manually.";
+        shareStatus.className = "error";
+      }
+    });
+    const openLink = document.createElement("a");
+    openLink.href = downloadUrl.toString();
+    openLink.target = "_blank";
+    openLink.rel = "noopener";
+    openLink.textContent = "Open customer page";
+    const shareControls = document.createElement("div");
+    shareControls.className = "booking-share-controls";
+    shareControls.append(linkInput, copyLink, openLink);
+    sharePanel.append(shareControls);
+    shareButton.addEventListener("click", () => {
+      sharePanel.hidden = !sharePanel.hidden;
+      shareButton.setAttribute("aria-expanded", String(!sharePanel.hidden));
+    });
+    shareButton.setAttribute("aria-expanded", "false");
+    shareButton.setAttribute("aria-controls", `share-${booking._id}`);
+    sharePanel.id = `share-${booking._id}`;
+    card.append(shareButton, sharePanel);
+  }
 
   const form = document.createElement("form");
   form.className = "invoice-form";
@@ -272,7 +335,7 @@ function renderBooking(booking) {
   const gstInput = addField("GST (%)", "gstRate", invoice.gstRate ?? "18", { max: "100" });
   const advanceInput = addField("Advance paid (₹)", "advanceAmount", invoice.advanceAmount ?? "0");
   const carInput = addField("Vehicle number", "carNumber", invoice.carNumber || "", { type: "text", maxLength: 30 });
-  const supplyInput = addField("Place of supply", "placeOfSupply", invoice.placeOfSupply || booking.destination, { type: "text" });
+  const supplyInput = addField("Place of supply", "placeOfSupply", invoice.placeOfSupply || booking.placeOfService || booking.destination, { type: "text" });
   addText(form, "strong", "Payment details (optional; only values you enter appear on the invoice)", "invoice-extra-heading");
   const bankNameInput = addField("Bank name", "bankName", invoice.bankName || "", { type: "text" });
   const bankAccountNameInput = addField("Account holder", "bankAccountName", invoice.bankAccountName || "", { type: "text" });
@@ -519,6 +582,8 @@ function renderVisibleBookings() {
       (status === "approved" ? Boolean(booking.invoice) : !booking.invoice);
     const matchesQuery = !query ||
       booking.fullName.toLowerCase().includes(query) ||
+      (booking.companyName || "").toLowerCase().includes(query) ||
+      (booking.customerGstin || "").toLowerCase().includes(query) ||
       booking.bookingCode.toLowerCase().includes(query) ||
       booking.phone.toLowerCase().includes(query);
     return matchesStatus && matchesQuery;

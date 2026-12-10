@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const { archiveInvoice, invoiceFilename } = require("./billing");
 const { calculateRoadDistance } = require("./distance");
 const { calculateInvoicePricing } = require("./invoice-pricing");
+const { cleanText, validateBooking } = require("./input-validation");
 const { validateManualBill } = require("./manual-billing");
 const { INVOICE_RETENTION_MS, invoiceExpiresAt, isInvoiceExpired } = require("./invoice-retention");
 
@@ -57,6 +58,11 @@ const bookingSchema = new mongoose.Schema(
     fullName: { type: String, required: true },
     phone: { type: String, required: true },
     email: { type: String, default: "" },
+    customerType: { type: String, enum: ["individual", "business"], default: "individual" },
+    companyName: { type: String, default: "" },
+    customerGstin: { type: String, default: "" },
+    customerAddress: { type: String, default: "" },
+    placeOfService: { type: String, default: "" },
     origin: { type: String, required: true },
     destination: { type: String, required: true },
     departureDate: { type: String, required: true },
@@ -87,54 +93,6 @@ app.use(express.static(publicDir));
 app.get("/admin", (req, res) => {
   res.sendFile(path.join(publicDir, "admin.html"));
 });
-
-function cleanText(value, maxLength) {
-  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
-}
-
-function isValidDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
-}
-
-function validateBooking(input) {
-  const booking = {
-    fullName: cleanText(input.fullName, 100),
-    phone: cleanText(input.phone, 30),
-    email: cleanText(input.email, 150),
-    origin: cleanText(input.origin, 100),
-    destination: cleanText(input.destination, 100),
-    departureDate: cleanText(input.departureDate, 10),
-    returnDate: cleanText(input.returnDate, 10),
-    travelers: Number(input.travelers),
-    packageType: cleanText(input.packageType, 60),
-    notes: cleanText(input.notes, 1000),
-  };
-  const errors = [];
-  if (!booking.fullName) errors.push("Enter your full name.");
-  if (!/^[+()\d\s-]{7,30}$/.test(booking.phone)) errors.push("Enter a valid phone number.");
-  if (booking.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email)) {
-    errors.push("Enter a valid email address.");
-  }
-  if (!booking.origin) errors.push("Enter your departure city.");
-  if (!booking.destination) errors.push("Enter a destination.");
-  if (!isValidDate(booking.departureDate)) {
-    errors.push("Choose a valid departure date.");
-  }
-  if (
-    booking.returnDate &&
-    (!isValidDate(booking.returnDate) ||
-      booking.returnDate < booking.departureDate)
-  ) {
-    errors.push("Return date must be on or after departure.");
-  }
-  if (!Number.isInteger(booking.travelers) || booking.travelers < 1 || booking.travelers > 30) {
-    errors.push("Travelers must be a whole number between 1 and 30.");
-  }
-  if (!booking.packageType) errors.push("Choose a tour style.");
-  return { booking, errors };
-}
 
 function validateInvoice(input, distanceKm) {
   const { invoice, errors } = calculateInvoicePricing({
@@ -250,9 +208,11 @@ app.post("/api/admin/manual-bills", requireAdmin, async (req, res, next) => {
   const manualReference = `MB-${datePart}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
   const baseBooking = {
     fullName: bill.customerName,
+    customerType: bill.companyName || bill.customerGstin ? "business" : "individual",
     companyName: bill.companyName,
     customerGstin: bill.customerGstin,
     customerAddress: bill.customerAddress,
+    placeOfService: bill.placeOfSupply,
     phone: bill.phone,
     email: bill.email,
     origin: bill.origin,

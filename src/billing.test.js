@@ -131,6 +131,14 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
   const backupDir = await fs.mkdtemp(path.join(os.tmpdir(), "taj-travel-gst-test-"));
   t.after(() => fs.rm(backupDir, { recursive: true, force: true }));
 
+  const businessBooking = {
+    ...booking,
+    customerType: "business",
+    companyName: "Test Media Ltd.",
+    customerGstin: "23AAACN0865D2ZX",
+    customerAddress: "Bhopal, Madhya Pradesh",
+    placeOfService: "Madhya Pradesh",
+  };
   const editedInvoice = {
     ...invoice,
     generatedAt: "2026-11-28T05:47:00.000Z",
@@ -156,9 +164,10 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
       { description: "Night charges", quantity: 4, unit: "Night", rate: 300, amount: 1200 },
     ],
   };
-  await archiveInvoice(booking, invoice, backupDir);
-  const pdf = await archiveInvoice(booking, editedInvoice, backupDir);
+  await archiveInvoice(businessBooking, invoice, backupDir);
+  const pdf = await archiveInvoice(businessBooking, editedInvoice, backupDir);
   const pdfText = pdf.toString("latin1");
+  assert.ok(pdfText.includes("/Count 1"));
   assert.ok(pdfText.includes(Buffer.from("GST @ 18%").toString("hex")));
   assert.ok(pdfText.includes(Buffer.from("KL 11 BB 8371").toString("hex")));
   assert.ok(pdfText.includes(Buffer.from("Rent a cab").toString("hex")));
@@ -177,4 +186,8 @@ test("archives an itemized GST invoice and updates its existing ledger row", asy
   assert.equal(sheet.getCell(2, upiColumn).value, editedInvoice.upiId);
   const transactionColumn = sheet.getRow(1).values.indexOf("Payment / UPI transaction ID");
   assert.equal(sheet.getCell(2, transactionColumn).value, editedInvoice.transactionId);
+  const gstinColumn = sheet.getRow(1).values.indexOf("Customer GSTIN");
+  assert.equal(sheet.getCell(2, gstinColumn).value, businessBooking.customerGstin);
+  const companyColumn = sheet.getRow(1).values.indexOf("Company name");
+  assert.equal(sheet.getCell(2, companyColumn).value, businessBooking.companyName);
 });
